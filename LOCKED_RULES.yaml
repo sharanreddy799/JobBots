@@ -16,12 +16,9 @@ sponsorship:
   default: "No"
   yes_only_if: "question explicitly names STEM OPT (Dec 14 standing rule) or role posting explicitly states sponsorship available"
 
-blacklist:
-  - Auger
-  - Slight Edge AI
-  - SipX
-  - RapidCrew
-  - Salesforce
+# Blacklist is configurable in shared_config.yaml.
+# Auger is personal to Sai only (do not apply to Auger jobs; experience stays on resume).
+# Others should edit or remove it.
 
 resume:
   modular_bases: ["Backend/API", "Data/Platform", "Full-Stack"]
