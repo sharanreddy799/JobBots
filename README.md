@@ -34,12 +34,13 @@ to **your own** jobs inbox. Do **not** leave Sai's email (`saikaram2008@gmail.co
 
 **Step 3 — Read in this order**
 1. This README (goal + flow)
-2. `LOCKED_RULES.yaml` (mandatory rules)
-3. `shared_config.yaml` (operational settings — after updating jobs_gmail)
-4. `docs/RESUME_RULES.md` (how resumes are created and tailored)
-5. `config/SCHEDULES.yaml` (automation schedules)
-6. `docs/AGENT_GUIDE.md` (works for Claude, Codex, Gemini, Grok, etc.)
-7. Your bot’s file under `bots/`
+2. `docs/ARCHITECTURE.md` (SAGA-style coordination — how it actually works)
+3. `LOCKED_RULES.yaml` (mandatory rules)
+4. `shared_config.yaml` (operational settings — after updating jobs_gmail)
+5. `docs/RESUME_RULES.md` + `docs/RESUME_MEMORY.md` (resume creation + permanent memory)
+6. `config/SCHEDULES.yaml` (automation schedules)
+7. `docs/AGENT_GUIDE.md` (works for Claude, Codex, Gemini, Grok, etc.)
+8. Your bot’s file under `bots/`
 
 **Step 4 — Adapt other personal parts**
 - Modular resume bases
@@ -49,6 +50,8 @@ to **your own** jobs inbox. Do **not** leave Sai's email (`saikaram2008@gmail.co
 Tsenta is optional. If you do not connect Tsenta, route everything through ApplyEngine.
 
 ## Architecture Flow
+
+See `docs/ARCHITECTURE.md` for the full SAGA-style description.
 
 ```mermaid
 flowchart TD
@@ -112,12 +115,12 @@ The system is a set of specialized long-lived bots that share files and a tracke
 
 **Shared state**: `/workspace/h1b_system/` (configs, intake JSONL, queue, tracker). Notion for human visibility. Shared tracker for de-duplication across lanes.
 
-**Flow**: SponsorList → CareersMapper → (EarlySignal polling + AlertSubscriber emails) → EarlySignal enqueue → TsentaBot (optional) / ApplyEngine apply → JobOps logs to Notion + daily feedback loop.
+**Flow**: EarlySignal detects → JobOps coordinates (SAGA) → TsentaBot or ApplyEngine applies with tailored resume → JobOps logs to Notion.
 
 ## Locked Rules (all bots must follow)
 - **Sponsorship**: Default answer "No". Explicit "Yes" only if the role posting states sponsorship is available.
 - **AI application questions**: Always answer **No** to any question asking whether the application was submitted by AI, whether AI was used to apply, or similar AI-assistance-in-application questions. No holds, no blanks if required.
-- **Resume**: Modular bases (Backend/API, Data/Platform, Full-Stack). Stronger wording + locked metrics ranges + full ATS keywords. Dates/employers/titles unchanged. Auger experience stays. See `docs/RESUME_RULES.md` for full creation rules.
+- **Resume**: Modular bases (Backend/API, Data/Platform, Full-Stack). Stronger wording + locked metrics ranges + full ATS keywords. Dates/employers/titles unchanged. Auger experience stays. See `docs/RESUME_RULES.md` and `docs/RESUME_MEMORY.md`.
 - **Blacklist**: Configurable in `shared_config.yaml`. Auger is personal to Sai only (do not apply to Auger jobs; experience remains on resume).
 - **Filters**: Exclude SAP, Salesforce, Dynamics, senior-only, clearance, etc. ~80% match preferred. Latency-first (apply as soon as detected).
 - **Volume & windows**: Full US scan. EarlySignal 24/7 for Lead Finder on SDE matches. Applications around the clock. Outreach only on hiring posts after core hours.
@@ -128,7 +131,9 @@ The system is a set of specialized long-lived bots that share files and a tracke
 ## Key Files (versioned here)
 - `shared_config.yaml` — central config (**change `jobs_gmail` and blacklist first**)
 - `LOCKED_RULES.yaml` — permanent rules snapshot
+- `docs/ARCHITECTURE.md` — SAGA-style coordination flow
 - `docs/RESUME_RULES.md` — how resumes are created and tailored (agent-agnostic)
+- `docs/RESUME_MEMORY.md` — permanent resume memory that must never be lost
 - `docs/AGENT_GUIDE.md` — works for Claude, Codex, Gemini, Grok, or any agent
 - `config/SCHEDULES.yaml` — automation schedules (keep in sync when you change routines)
 - `bots/` — per-bot instructions (what each bot must do)
@@ -152,7 +157,7 @@ This repo is the **single source of truth** for goals, architecture, and locked 
 3. **Set your own jobs Gmail in `shared_config.yaml`**  
    This is mandatory. The system will use whatever address is in `jobs_gmail` for all alerts, OTPs, and recruiter mail.
 
-4. **Read the README + LOCKED_RULES.yaml + docs/RESUME_RULES.md + docs/AGENT_GUIDE.md**  
+4. **Read the README + docs/ARCHITECTURE.md + LOCKED_RULES.yaml + docs/RESUME_RULES.md + docs/RESUME_MEMORY.md + docs/AGENT_GUIDE.md**  
    These define what the system is trying to achieve, the non-negotiable rules, resume creation, and what each bot is responsible for. Works with any agent.
 
 5. **Adapt other personal parts**  
@@ -179,9 +184,9 @@ Latency-first polling + email backstop pattern, modular resume approach, locked 
 1. Confirm required MCP connectors are connected (Gmail, Notion, GitHub).
 2. Confirm `jobs_gmail` in `shared_config.yaml` has been changed to the correct address.
 3. Confirm the blacklist in `shared_config.yaml` has been adjusted (remove Auger if not Sai).
-4. Read this README for the overall goal and flow.
+4. Read this README and `docs/ARCHITECTURE.md` for the overall goal and flow.
 5. Read `LOCKED_RULES.yaml` and treat every rule as mandatory.
-6. Read `docs/RESUME_RULES.md` for resume creation and tailoring.
+6. Read `docs/RESUME_RULES.md` and `docs/RESUME_MEMORY.md` for resume creation and tailoring.
 7. Read `shared_config.yaml` and `config/SCHEDULES.yaml` for operational settings.
 8. Read `docs/AGENT_GUIDE.md` if you are not a Grok bot.
 9. Read the relevant file under `bots/` for your specific role.
