@@ -33,7 +33,10 @@ to **your own** jobs inbox. Do **not** leave Sai's email (`saikaram2008@gmail.co
 1. This README (goal + flow)
 2. `LOCKED_RULES.yaml` (mandatory rules)
 3. `shared_config.yaml` (operational settings — after updating jobs_gmail)
-4. Your bot’s file under `bots/`
+4. `docs/RESUME_RULES.md` (how resumes are created and tailored)
+5. `config/SCHEDULES.yaml` (automation schedules)
+6. `docs/AGENT_GUIDE.md` (works for Claude, Codex, Gemini, Grok, etc.)
+7. Your bot’s file under `bots/`
 
 **Step 4 — Adapt other personal parts**
 - Modular resume bases
@@ -110,7 +113,7 @@ The system is a set of specialized long-lived bots that share files and a tracke
 ## Locked Rules (all bots must follow)
 - **Sponsorship**: Default answer "No". Explicit "Yes" only if the role posting states sponsorship is available.
 - **AI application questions**: Always answer **No** to any question asking whether the application was submitted by AI, whether AI was used to apply, or similar AI-assistance-in-application questions. No holds, no blanks if required.
-- **Resume**: Modular bases (Backend/API, Data/Platform, Full-Stack). Stronger wording + locked metrics ranges + full ATS keywords. Dates/employers/titles unchanged. Auger experience stays. Blacklist: do not apply to Auger.
+- **Resume**: Modular bases (Backend/API, Data/Platform, Full-Stack). Stronger wording + locked metrics ranges + full ATS keywords. Dates/employers/titles unchanged. Auger experience stays. Blacklist: do not apply to Auger. See `docs/RESUME_RULES.md` for full creation rules.
 - **Filters**: Exclude SAP, Salesforce, Dynamics, senior-only, clearance, etc. ~80% match preferred. Latency-first (apply as soon as detected).
 - **Volume & windows**: Full US scan. EarlySignal 24/7 for Lead Finder on SDE matches. Applications around the clock. Outreach only on hiring posts after core hours.
 - **Tracking**: Everything logged to Notion (Applications DB, daily digests, latency metrics: posted_at → detected_at → applied_at). Daily EOD feedback loop.
@@ -119,6 +122,9 @@ The system is a set of specialized long-lived bots that share files and a tracke
 ## Key Files (versioned here)
 - `shared_config.yaml` — central config (**change `jobs_gmail` first**)
 - `LOCKED_RULES.yaml` — permanent rules snapshot
+- `docs/RESUME_RULES.md` — how resumes are created and tailored (agent-agnostic)
+- `docs/AGENT_GUIDE.md` — works for Claude, Codex, Gemini, Grok, or any agent
+- `config/SCHEDULES.yaml` — automation schedules (keep in sync when you change routines)
 - `bots/` — per-bot instructions (what each bot must do)
 - `H1B_Grok_Context_Pack.md` / SHARED_RULES.md
 - EarlySignal filters, poller, alert_ingest
@@ -140,8 +146,8 @@ This repo is the **single source of truth** for goals, architecture, and locked 
 3. **Set your own jobs Gmail in `shared_config.yaml`**  
    This is mandatory. The system will use whatever address is in `jobs_gmail` for all alerts, OTPs, and recruiter mail.
 
-4. **Read the README + LOCKED_RULES.yaml + bots/ folder**  
-   These define what the system is trying to achieve, the non-negotiable rules, and what each bot is responsible for.
+4. **Read the README + LOCKED_RULES.yaml + docs/RESUME_RULES.md + docs/AGENT_GUIDE.md**  
+   These define what the system is trying to achieve, the non-negotiable rules, resume creation, and what each bot is responsible for. Works with any agent.
 
 5. **Adapt other personal parts**  
    - Modular resume bases (keep the structure, swap content)  
@@ -151,7 +157,10 @@ This repo is the **single source of truth** for goals, architecture, and locked 
 6. **Bot setup**  
    Each bot should be instructed to read this repo at startup or before major runs. The architecture is intentionally microservice-style so individual bots can be swapped or run on different platforms as long as they honor the shared configs and tracker.
 
-7. **Iterate safely**  
+7. **Keep schedules in sync**  
+   When you change any automation schedule, update `config/SCHEDULES.yaml` and commit.
+
+8. **Iterate safely**  
    Propose changes via PRs. Keep secrets, runtime state, and high-churn files out of the repo (see `.gitignore`).
 
 **What is personal to Sai** (swap for your own use):  
@@ -165,9 +174,12 @@ Latency-first polling + email backstop pattern, modular resume approach, locked 
 2. Confirm `jobs_gmail` in `shared_config.yaml` has been changed to the correct address.
 3. Read this README for the overall goal and flow.
 4. Read `LOCKED_RULES.yaml` and treat every rule as mandatory.
-5. Read `shared_config.yaml` for current operational settings.
-6. Read the relevant file under `bots/` for your specific role.
-7. Pull latest before major runs. Propose changes via PRs.
+5. Read `docs/RESUME_RULES.md` for resume creation and tailoring.
+6. Read `shared_config.yaml` and `config/SCHEDULES.yaml` for operational settings.
+7. Read `docs/AGENT_GUIDE.md` if you are not a Grok bot.
+8. Read the relevant file under `bots/` for your specific role.
+9. Pull latest before major runs. Propose changes via PRs.
+10. When schedules change, update `config/SCHEDULES.yaml` and commit.
 
 **Candidate**: Sai Sharan Karam (mid-level SWE, Troy MS CS, Infor/Auger background). Jobs Gmail: saikaram2008@gmail.com. Focus: prep + high-agency applications.
 
