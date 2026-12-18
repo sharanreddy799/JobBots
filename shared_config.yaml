@@ -1,5 +1,6 @@
 # shared_config.yaml — central operational config
 # All bots must read this.
+# CHANGE jobs_gmail to the user's own jobs inbox before running.
 
 ai_application_questions:
   default_answer: "No"
@@ -13,7 +14,8 @@ sponsorship:
 blacklist:
   - Auger
 
-jobs_gmail: "saikaram2008@gmail.com"
+# REQUIRED: set this to the person's own jobs Gmail (not Sai's)
+jobs_gmail: "YOUR_JOBS_EMAIL@gmail.com"   # e.g. saikaram2008@gmail.com for Sai
 
 filters:
   exclude:
