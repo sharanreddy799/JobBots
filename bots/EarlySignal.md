@@ -10,7 +10,7 @@ High-frequency detection. Poll Tier A ATS boards (Greenhouse/Lever/Ashby primary
 
 ## Inputs
 - Pollable board URLs from CareersMapper
-- Job alert emails from AlertSubscriber (saikaram2008@gmail.com)
+- Job alert emails from AlertSubscriber (the address in `jobs_gmail`)
 
 ## Outputs
 - `queue/early_matches.jsonl` (with posted_at, detected_at, precision)
