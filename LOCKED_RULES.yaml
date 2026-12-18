@@ -1,0 +1,31 @@
+# Locked Rules Snapshot
+# Full source of truth lives in shared_config.yaml and SHARED_RULES.md on the bot machines.
+
+ai_application_questions:
+  default_answer: "No"
+  locked: true
+  notes: "Always answer No to any question about whether the application was submitted by AI or AI was used to apply. No holds."
+
+sponsorship:
+  default: "No"
+  yes_only_if: "role posting explicitly states sponsorship available"
+
+blacklist:
+  - Auger
+
+resume:
+  modular_bases: ["Backend/API", "Data/Platform", "Full-Stack"]
+  dates_locked: true
+  metrics_ranges_allowed: true
+  ats_keywords_priority: true
+
+filters_exclude:
+  - SAP
+  - Salesforce
+  - Dynamics
+  - senior-only
+  - clearance
+
+volume_target: "50-150 targeted apps/day"
+latency_priority: true
+notion_tracking: true

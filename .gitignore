@@ -1,0 +1,23 @@
+# Secrets and credentials
+secrets/
+*.env
+*.pem
+*.key
+
+# Runtime state and high-churn files
+*.jsonl
+*.log
+*.lock
+*.bak*
+status.json
+claims.jsonl
+detections.jsonl
+seen.jsonl
+poller.log
+
+# Personal resume PDFs (keep text versions if needed)
+*.pdf
+
+# OS / editor
+.DS_Store
+*.swp
