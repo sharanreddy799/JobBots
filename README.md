@@ -5,9 +5,49 @@ Maximize high-quality, latency-first applications to Software Engineer / SDE / B
 
 ## Architecture Flow
 
-![JobBots Latency-First Application Flow](https://github.com/sharanreddy799/JobBots/raw/main/docs/flow-diagram.png)
+```mermaid
+flowchart TD
+    subgraph Sources["1. Input Sources"]
+        SL[SponsorList<br/>H-1B sponsors + tiers]
+        CM[CareersMapper<br/>career pages + ATS boards]
+        AS[AlertSubscriber<br/>Gmail job alerts]
+    end
 
-*(Diagram also available in the `docs/` folder once uploaded.)*
+    subgraph Detection["2. Detection"]
+        ES[EarlySignal<br/>high-frequency ATS polling<br/>+ Gmail backstop]
+        Q[Early Matches Queue<br/>dedupe + filters + latency priority]
+    end
+
+    subgraph Lanes["3. Application Lanes"]
+        TB[TsentaBot<br/>supported ATS auto-apply]
+        AE[ApplyEngine<br/>unsupported ATS direct apply]
+    end
+
+    subgraph Coord["4. Coordination & Output"]
+        JO[JobOps<br/>rules, routing, digests]
+        N[Notion<br/>Applications DB + daily digests]
+        LI[LinkedIn Bot<br/>outreach on hiring posts]
+    end
+
+    SL --> ES
+    CM --> ES
+    AS --> ES
+    ES --> Q
+    Q --> TB
+    Q --> AE
+    TB --> JO
+    AE --> JO
+    JO --> N
+    JO -.-> LI
+
+    classDef locked fill:#f9f,stroke:#333,stroke-width:2px
+    class Q locked
+```
+
+**Locked rules that apply everywhere** (see `LOCKED_RULES.yaml`):
+- Always answer **No** to AI-application questions
+- Sponsorship default: **No** (Yes only if posting explicitly offers it)
+- Latency-first, modular resumes, Auger blacklist, exclude SAP/Salesforce/etc.
 
 ## Architecture (Microservice-style bots)
 
@@ -38,8 +78,9 @@ The system is a set of specialized long-lived bots that share files and a tracke
 - **Token discipline**: Minimal inter-bot chat; prefer shared files.
 
 ## Key Files (versioned here)
-- `shared_config.yaml` — central config
+- `shared_config.yaml` — central config (read this first)
 - `LOCKED_RULES.yaml` — permanent rules snapshot
+- `bots/` — per-bot instructions (what each bot must do)
 - `H1B_Grok_Context_Pack.md` / SHARED_RULES.md
 - EarlySignal filters, poller, alert_ingest
 - Alert subscriptions CSV
@@ -54,8 +95,8 @@ This repo is the **single source of truth** for goals, architecture, and locked 
 1. **Clone the repo**  
    `git clone https://github.com/sharanreddy799/JobBots.git`
 
-2. **Read the README + LOCKED_RULES.yaml first**  
-   These define what the system is trying to achieve and the non-negotiable rules.
+2. **Read the README + LOCKED_RULES.yaml + bots/ folder first**  
+   These define what the system is trying to achieve, the non-negotiable rules, and what each bot is responsible for.
 
 3. **Adapt the personal parts**  
    - Jobs Gmail address  
@@ -75,8 +116,12 @@ Jobs Gmail = `saikaram2008@gmail.com`, specific resume bullets, Auger blacklist,
 **What is reusable**:  
 Latency-first polling + email backstop pattern, modular resume approach, locked rule style, de-duplication via shared tracker, daily Notion feedback loop, microservice bot split.
 
-## How any bot should use this repo
-Read this README first for goals and locked rules. Pull latest configs before major runs. Propose changes via PRs or commits so the system stays consistent as we iterate.
+## How any agent / bot should use this repo
+1. Read this README for the overall goal and flow.
+2. Read `LOCKED_RULES.yaml` and treat every rule as mandatory.
+3. Read `shared_config.yaml` for current operational settings.
+4. Read the relevant file under `bots/` for your specific role.
+5. Pull latest before major runs. Propose changes via PRs.
 
 **Candidate**: Sai Sharan Karam (mid-level SWE, Troy MS CS, Infor/Auger background). Jobs Gmail: saikaram2008@gmail.com. Focus: prep + high-agency applications.
 
