@@ -11,8 +11,9 @@ sponsorship:
   default: "No"
   yes_only_if_posting_explicitly_offers: true
 
+# Configurable blacklist. Auger is personal to Sai only — remove or replace for others.
 blacklist:
-  - Auger
+  - Auger   # Sai-only: do not apply to Auger jobs (experience stays on resume)
 
 # REQUIRED: set this to the person's own jobs Gmail (not Sai's)
 jobs_gmail: "YOUR_JOBS_EMAIL@gmail.com"   # e.g. saikaram2008@gmail.com for Sai
