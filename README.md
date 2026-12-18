@@ -3,6 +3,35 @@
 ## Goal
 Maximize high-quality, latency-first applications to Software Engineer / SDE / Backend / Full-Stack / Data roles at H-1B sponsoring companies (Tier A priority, full US coverage) so the candidate can focus exclusively on interview prep. Target: ~50–150 highly targeted applications per day with strong ATS-aligned resumes, near-real-time detection, and modular tailoring.
 
+## Onboarding (start here for any new agent or friend)
+
+**Step 1 — Connect required MCP / connectors**
+
+Before running any bot, connect these:
+
+| Connector | Required? | Purpose |
+|-----------|-----------|---------|
+| **Gmail** | **Required** | Jobs inbox (alerts, confirmations, recruiter replies). Default: saikaram2008@gmail.com |
+| **Notion** | **Required** | Applications database, daily digests, latency tracking, visibility |
+| **GitHub** | **Required** | This repo — source of truth for configs, rules, and bot instructions |
+| **Tsenta** | **Optional** | Auto-apply lane for supported ATS. System works without it (ApplyEngine covers the rest) |
+
+Other connectors (Calendar, Slack, etc.) are optional and only needed if you expand outreach or scheduling.
+
+**Step 2 — Read in this order**
+1. This README (goal + flow)
+2. `LOCKED_RULES.yaml` (mandatory rules)
+3. `shared_config.yaml` (operational settings)
+4. Your bot’s file under `bots/`
+
+**Step 3 — Adapt personal parts**
+- Jobs Gmail address
+- Modular resume bases
+- Sponsor tiers / blacklist
+- Notion database IDs
+
+Tsenta is optional. If you do not connect Tsenta, route everything through ApplyEngine.
+
 ## Architecture Flow
 
 ```mermaid
@@ -19,7 +48,7 @@ flowchart TD
     end
 
     subgraph Lanes["3. Application Lanes"]
-        TB[TsentaBot<br/>supported ATS auto-apply]
+        TB[TsentaBot<br/>supported ATS auto-apply<br/>OPTIONAL]
         AE[ApplyEngine<br/>unsupported ATS direct apply]
     end
 
@@ -59,14 +88,14 @@ The system is a set of specialized long-lived bots that share files and a tracke
 | **CareersMapper** | Discovers official careers URLs & ATS boards | Sponsor list | Pollable board URLs (GH/Lever/Ashby/Workday/etc.) |
 | **AlertSubscriber** | Subscribes jobs Gmail to career-page & ATS job alerts | Sponsor list + careers URLs | Confirmed alert subscriptions |
 | **EarlySignal** | High-frequency ATS polling + Gmail alert backstop | Boards + alert emails | Early matches queue (latency-critical) |
-| **TsentaBot** | Owns Tsenta auto-apply lane (supported ATS) | Early matches | Submitted applications |
-| **ApplyEngine** | Direct ATS applications for boards Tsenta does not support | Early matches | Submitted applications |
+| **TsentaBot** *(optional)* | Owns Tsenta auto-apply lane (supported ATS) | Early matches | Submitted applications |
+| **ApplyEngine** | Direct ATS applications for boards Tsenta does not support (or all if Tsenta is off) | Early matches | Submitted applications |
 | **JobOps** | Coordinator, digests, Notion sync, rules enforcement, routing | All signals | Daily digests, priority alerts, Notion rows |
 | **LinkedIn Bot** | Profile alignment + targeted outreach | Hiring posts / recruiter signals | Outreach messages |
 
 **Shared state**: `/workspace/h1b_system/` (configs, intake JSONL, queue, tracker). Notion for human visibility. Shared tracker for de-duplication across lanes.
 
-**Flow**: SponsorList → CareersMapper → (EarlySignal polling + AlertSubscriber emails) → EarlySignal enqueue → TsentaBot / ApplyEngine apply → JobOps logs to Notion + daily feedback loop.
+**Flow**: SponsorList → CareersMapper → (EarlySignal polling + AlertSubscriber emails) → EarlySignal enqueue → TsentaBot (optional) / ApplyEngine apply → JobOps logs to Notion + daily feedback loop.
 
 ## Locked Rules (all bots must follow)
 - **Sponsorship**: Default answer "No". Explicit "Yes" only if the role posting states sponsorship is available.
@@ -95,19 +124,22 @@ This repo is the **single source of truth** for goals, architecture, and locked 
 1. **Clone the repo**  
    `git clone https://github.com/sharanreddy799/JobBots.git`
 
-2. **Read the README + LOCKED_RULES.yaml + bots/ folder first**  
+2. **Connect required MCP connectors** (see Onboarding section above)  
+   Gmail, Notion, GitHub are required. Tsenta is optional.
+
+3. **Read the README + LOCKED_RULES.yaml + bots/ folder**  
    These define what the system is trying to achieve, the non-negotiable rules, and what each bot is responsible for.
 
-3. **Adapt the personal parts**  
+4. **Adapt the personal parts**  
    - Jobs Gmail address  
    - Modular resume bases (keep the structure, swap content)  
    - Sponsor tiers if you have different priorities  
    - Blacklist / exclude filters
 
-4. **Bot setup**  
-   Each bot (EarlySignal, TsentaBot, ApplyEngine, JobOps, etc.) should be instructed to read this repo at startup or before major runs. The architecture is intentionally microservice-style so individual bots can be swapped or run on different platforms as long as they honor the shared configs and tracker.
+5. **Bot setup**  
+   Each bot should be instructed to read this repo at startup or before major runs. The architecture is intentionally microservice-style so individual bots can be swapped or run on different platforms as long as they honor the shared configs and tracker.
 
-5. **Iterate safely**  
+6. **Iterate safely**  
    Propose changes via PRs. Keep secrets, runtime state, and high-churn files out of the repo (see `.gitignore`).
 
 **What is personal to Sai** (swap for your own use):  
@@ -117,11 +149,12 @@ Jobs Gmail = `saikaram2008@gmail.com`, specific resume bullets, Auger blacklist,
 Latency-first polling + email backstop pattern, modular resume approach, locked rule style, de-duplication via shared tracker, daily Notion feedback loop, microservice bot split.
 
 ## How any agent / bot should use this repo
-1. Read this README for the overall goal and flow.
-2. Read `LOCKED_RULES.yaml` and treat every rule as mandatory.
-3. Read `shared_config.yaml` for current operational settings.
-4. Read the relevant file under `bots/` for your specific role.
-5. Pull latest before major runs. Propose changes via PRs.
+1. Confirm required MCP connectors are connected (Gmail, Notion, GitHub).
+2. Read this README for the overall goal and flow.
+3. Read `LOCKED_RULES.yaml` and treat every rule as mandatory.
+4. Read `shared_config.yaml` for current operational settings.
+5. Read the relevant file under `bots/` for your specific role.
+6. Pull latest before major runs. Propose changes via PRs.
 
 **Candidate**: Sai Sharan Karam (mid-level SWE, Troy MS CS, Infor/Auger background). Jobs Gmail: saikaram2008@gmail.com. Focus: prep + high-agency applications.
 
