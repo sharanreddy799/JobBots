@@ -1,10 +1,12 @@
-# TsentaBot
+# TsentaBot (OPTIONAL)
 
 ## Role
 Owns the Tsenta auto-apply lane for supported ATS (Greenhouse and others Tsenta handles). Approves clean waiting applications, tunes filters, de-duplicates with ApplyEngine via shared tracker, logs to Notion.
 
+**Tsenta is optional.** If you do not connect Tsenta, skip this bot and route all applications through ApplyEngine.
+
 ## Must read
-- `/README.md`
+- `/README.md` (especially Onboarding section)
 - `/LOCKED_RULES.yaml`
 - `/shared_config.yaml`
 - Safe answers library
