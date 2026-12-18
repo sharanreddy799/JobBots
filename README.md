@@ -49,9 +49,9 @@ to **your own** jobs inbox. Do **not** leave Sai's email (`saikaram2008@gmail.co
 
 Tsenta is optional. If you do not connect Tsenta, route everything through ApplyEngine.
 
-## Architecture Flow
+## Architecture Flow (SAGA Pattern)
 
-See `docs/ARCHITECTURE.md` for the full SAGA-style description.
+See `docs/ARCHITECTURE.md` for the full description.
 
 ```mermaid
 flowchart TD
@@ -62,17 +62,19 @@ flowchart TD
     end
 
     subgraph Detection["2. Detection"]
-        ES[EarlySignal<br/>high-frequency ATS polling<br/>+ Gmail backstop]
-        Q[Early Matches Queue<br/>dedupe + filters + latency priority]
+        ES[EarlySignal<br/>high-frequency ATS polling<br/>+ Gmail backstop + live JD filter]
     end
 
-    subgraph Lanes["3. Application Lanes"]
+    subgraph Coord["3. Coordination (SAGA)"]
+        JO[JobOps<br/>dedupe + filters + lane choice<br/>+ resume track selection]
+    end
+
+    subgraph Lanes["4. Application Lanes"]
         TB[TsentaBot<br/>supported ATS auto-apply<br/>OPTIONAL]
-        AE[ApplyEngine<br/>unsupported ATS direct apply]
+        AE[ApplyEngine<br/>unsupported ATS direct apply<br/>with tailored v5 resume]
     end
 
-    subgraph Coord["4. Coordination & Output"]
-        JO[JobOps<br/>rules, routing, digests]
+    subgraph Output["5. Output"]
         N[Notion<br/>Applications DB + daily digests]
         LI[LinkedIn Bot<br/>outreach on hiring posts]
     end
@@ -80,17 +82,19 @@ flowchart TD
     SL --> ES
     CM --> ES
     AS --> ES
-    ES --> Q
-    Q --> TB
-    Q --> AE
+    ES --> JO
+    JO --> TB
+    JO --> AE
     TB --> JO
     AE --> JO
     JO --> N
     JO -.-> LI
 
-    classDef locked fill:#f9f,stroke:#333,stroke-width:2px
-    class Q locked
+    classDef coord fill:#e0f7fa,stroke:#006064,stroke-width:2px
+    class JO coord
 ```
+
+**Key point:** JobOps sits in the middle and coordinates. EarlySignal detects → JobOps decides the lane and resume track → TsentaBot or ApplyEngine applies → JobOps logs the result.
 
 **Locked rules that apply everywhere** (see `LOCKED_RULES.yaml`):
 - Always answer **No** to AI-application questions
@@ -107,15 +111,15 @@ The system is a set of specialized long-lived bots that share files and a tracke
 | **SponsorList** | Master H-1B sponsor list, tiers (A/B/C), aliases | USCIS/DOL data | Canonical sponsor keys + tiers |
 | **CareersMapper** | Discovers official careers URLs & ATS boards | Sponsor list | Pollable board URLs (GH/Lever/Ashby/Workday/etc.) |
 | **AlertSubscriber** | Subscribes jobs Gmail to career-page & ATS job alerts | Sponsor list + careers URLs | Confirmed alert subscriptions |
-| **EarlySignal** | High-frequency ATS polling + Gmail alert backstop | Boards + alert emails | Early matches queue (latency-critical) |
-| **TsentaBot** *(optional)* | Owns Tsenta auto-apply lane (supported ATS) | Early matches | Submitted applications |
-| **ApplyEngine** | Direct ATS applications for boards Tsenta does not support (or all if Tsenta is off) | Early matches | Submitted applications |
-| **JobOps** | Coordinator, digests, Notion sync, rules enforcement, routing | All signals | Daily digests, priority alerts, Notion rows |
+| **EarlySignal** | High-frequency ATS polling + Gmail alert backstop | Boards + alert emails | Early matches to JobOps |
+| **JobOps** | **Coordinator (SAGA)** — dedupe, filters, lane + resume track selection, digests | Early matches | Routed applications + Notion rows |
+| **TsentaBot** *(optional)* | Owns Tsenta auto-apply lane (supported ATS) | Routed matches from JobOps | Submitted applications |
+| **ApplyEngine** | Direct ATS applications for boards Tsenta does not support | Routed matches from JobOps | Submitted applications |
 | **LinkedIn Bot** | Profile alignment + targeted outreach | Hiring posts / recruiter signals | Outreach messages |
 
 **Shared state**: `/workspace/h1b_system/` (configs, intake JSONL, queue, tracker). Notion for human visibility. Shared tracker for de-duplication across lanes.
 
-**Flow**: EarlySignal detects → JobOps coordinates (SAGA) → TsentaBot or ApplyEngine applies with tailored resume → JobOps logs to Notion.
+**Flow**: EarlySignal detects → **JobOps coordinates (SAGA)** → TsentaBot or ApplyEngine applies with tailored resume → JobOps logs to Notion.
 
 ## Locked Rules (all bots must follow)
 - **Sponsorship**: Default answer "No". Explicit "Yes" only if the role posting states sponsorship is available.
