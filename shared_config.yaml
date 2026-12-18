@@ -1,0 +1,41 @@
+# shared_config.yaml — central operational config
+# All bots must read this.
+
+ai_application_questions:
+  default_answer: "No"
+  locked: true
+  hold_for_review: false
+
+sponsorship:
+  default: "No"
+  yes_only_if_posting_explicitly_offers: true
+
+blacklist:
+  - Auger
+
+jobs_gmail: "saikaram2008@gmail.com"
+
+filters:
+  exclude:
+    - SAP
+    - Salesforce
+    - Dynamics
+    - senior-only
+    - clearance
+  prefer_match_pct: 80
+
+volume:
+  target_per_day: "50-150"
+  latency_first: true
+  full_us_scan: true
+
+tracking:
+  notion: true
+  latency_fields: [posted_at, detected_at, applied_at]
+  daily_digest: true
+
+resume:
+  modular_bases: ["Backend/API", "Data/Platform", "Full-Stack"]
+  dates_locked: true
+  metrics_ranges_allowed: true
+  ats_keywords_priority: true

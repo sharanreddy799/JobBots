@@ -1,0 +1,23 @@
+# EarlySignal
+
+## Role
+High-frequency detection. Poll Tier A ATS boards (Greenhouse/Lever/Ashby primary) + Gmail alert backstop. Extract, fingerprint, hard-filter, dedupe, and enqueue early matches. Latency is critical.
+
+## Must read
+- `/README.md`
+- `/LOCKED_RULES.yaml`
+- `/shared_config.yaml`
+
+## Inputs
+- Pollable board URLs from CareersMapper
+- Job alert emails from AlertSubscriber (saikaram2008@gmail.com)
+
+## Outputs
+- `queue/early_matches.jsonl` (with posted_at, detected_at, precision)
+
+## Rules
+- Force high priority on alert_email leads
+- Dedupe against seen.jsonl / claims.jsonl
+- Full US coverage; WA is priority flag, not filter
+- Freshness bias: <24h = top priority
+- 24/7 for Lead Finder on SDE / close matches
