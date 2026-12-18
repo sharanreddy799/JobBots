@@ -1,5 +1,11 @@
 # Locked Rules Snapshot
-# Full source of truth lives in shared_config.yaml and SHARED_RULES.md on the bot machines.
+# Living source of truth: every change to rules, configs, schedules, resume rules, filters, or operational decisions must be committed here immediately.
+
+github_source_of_truth:
+  repo: "sharanreddy799/JobBots"
+  locked: true
+  mandatory_sync: true
+  notes: "Whenever any bot (or Sai) changes rules, configs, schedules, resume rules, filters, or important operational decisions, commit the update to sharanreddy799/JobBots immediately. Capture any durable rules or chat context relevant to future agents or iterations in docs/, config/, or CONTEXT.md."
 
 ai_application_questions:
   default_answer: "No"
@@ -8,10 +14,14 @@ ai_application_questions:
 
 sponsorship:
   default: "No"
-  yes_only_if: "role posting explicitly states sponsorship available"
+  yes_only_if: "question explicitly names STEM OPT (Dec 14 standing rule) or role posting explicitly states sponsorship available"
 
 blacklist:
   - Auger
+  - Slight Edge AI
+  - SipX
+  - RapidCrew
+  - Salesforce
 
 resume:
   modular_bases: ["Backend/API", "Data/Platform", "Full-Stack"]
@@ -23,8 +33,9 @@ filters_exclude:
   - SAP
   - Salesforce
   - Dynamics
-  - senior-only
-  - clearance
+  - senior-only (>5 yrs required)
+  - Amazon SDE III / L6
+  - clearance / defense / FedRAMP IL5
 
 volume_target: "50-150 targeted apps/day"
 latency_priority: true
