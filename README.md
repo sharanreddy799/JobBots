@@ -3,6 +3,12 @@
 ## Goal
 Maximize high-quality, latency-first applications to Software Engineer / SDE / Backend / Full-Stack / Data roles at H-1B sponsoring companies (Tier A priority, full US coverage) so the candidate can focus exclusively on interview prep. Target: ~50–150 highly targeted applications per day with strong ATS-aligned resumes, near-real-time detection, and modular tailoring.
 
+## Architecture Flow
+
+![JobBots Latency-First Application Flow](https://github.com/sharanreddy799/JobBots/raw/main/docs/flow-diagram.png)
+
+*(Diagram also available in the `docs/` folder once uploaded.)*
+
 ## Architecture (Microservice-style bots)
 
 The system is a set of specialized long-lived bots that share files and a tracker instead of chatting heavily:
