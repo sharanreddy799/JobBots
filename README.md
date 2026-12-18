@@ -43,7 +43,7 @@ to **your own** jobs inbox. Do **not** leave Sai's email (`saikaram2008@gmail.co
 
 **Step 4 — Adapt other personal parts**
 - Modular resume bases
-- Sponsor tiers / blacklist
+- Sponsor tiers / **blacklist** (Auger is personal to Sai — remove or replace it)
 - Notion database IDs
 
 Tsenta is optional. If you do not connect Tsenta, route everything through ApplyEngine.
@@ -92,7 +92,8 @@ flowchart TD
 **Locked rules that apply everywhere** (see `LOCKED_RULES.yaml`):
 - Always answer **No** to AI-application questions
 - Sponsorship default: **No** (Yes only if posting explicitly offers it)
-- Latency-first, modular resumes, Auger blacklist, exclude SAP/Salesforce/etc.
+- Latency-first, modular resumes, exclude SAP/Salesforce/etc.
+- Blacklist is configurable (Auger is personal to Sai)
 
 ## Architecture (Microservice-style bots)
 
@@ -116,7 +117,8 @@ The system is a set of specialized long-lived bots that share files and a tracke
 ## Locked Rules (all bots must follow)
 - **Sponsorship**: Default answer "No". Explicit "Yes" only if the role posting states sponsorship is available.
 - **AI application questions**: Always answer **No** to any question asking whether the application was submitted by AI, whether AI was used to apply, or similar AI-assistance-in-application questions. No holds, no blanks if required.
-- **Resume**: Modular bases (Backend/API, Data/Platform, Full-Stack). Stronger wording + locked metrics ranges + full ATS keywords. Dates/employers/titles unchanged. Auger experience stays. Blacklist: do not apply to Auger. See `docs/RESUME_RULES.md` for full creation rules.
+- **Resume**: Modular bases (Backend/API, Data/Platform, Full-Stack). Stronger wording + locked metrics ranges + full ATS keywords. Dates/employers/titles unchanged. Auger experience stays. See `docs/RESUME_RULES.md` for full creation rules.
+- **Blacklist**: Configurable in `shared_config.yaml`. Auger is personal to Sai only (do not apply to Auger jobs; experience remains on resume).
 - **Filters**: Exclude SAP, Salesforce, Dynamics, senior-only, clearance, etc. ~80% match preferred. Latency-first (apply as soon as detected).
 - **Volume & windows**: Full US scan. EarlySignal 24/7 for Lead Finder on SDE matches. Applications around the clock. Outreach only on hiring posts after core hours.
 - **Tracking**: Everything logged to Notion (Applications DB, daily digests, latency metrics: posted_at → detected_at → applied_at). Daily EOD feedback loop.
@@ -124,7 +126,7 @@ The system is a set of specialized long-lived bots that share files and a tracke
 - **Repo sync**: All changes to rules, configs, schedules, or operational decisions must be committed to this repo.
 
 ## Key Files (versioned here)
-- `shared_config.yaml` — central config (**change `jobs_gmail` first**)
+- `shared_config.yaml` — central config (**change `jobs_gmail` and blacklist first**)
 - `LOCKED_RULES.yaml` — permanent rules snapshot
 - `docs/RESUME_RULES.md` — how resumes are created and tailored (agent-agnostic)
 - `docs/AGENT_GUIDE.md` — works for Claude, Codex, Gemini, Grok, or any agent
@@ -156,7 +158,7 @@ This repo is the **single source of truth** for goals, architecture, and locked 
 5. **Adapt other personal parts**  
    - Modular resume bases (keep the structure, swap content)  
    - Sponsor tiers if you have different priorities  
-   - Blacklist / exclude filters
+   - **Blacklist** (remove Auger — it is personal to Sai)
 
 6. **Bot setup**  
    Each bot should be instructed to read this repo at startup or before major runs. The architecture is intentionally microservice-style so individual bots can be swapped or run on different platforms as long as they honor the shared configs and tracker.
@@ -168,7 +170,7 @@ This repo is the **single source of truth** for goals, architecture, and locked 
    Propose changes via PRs. Keep secrets, runtime state, and high-churn files out of the repo (see `.gitignore`).
 
 **What is personal to Sai** (swap for your own use):  
-Jobs Gmail, specific resume bullets, Auger blacklist, exact Tier A list, Notion database IDs.
+Jobs Gmail, specific resume bullets, **Auger blacklist**, exact Tier A list, Notion database IDs.
 
 **What is reusable**:  
 Latency-first polling + email backstop pattern, modular resume approach, locked rule style, de-duplication via shared tracker, daily Notion feedback loop, microservice bot split.
@@ -176,14 +178,15 @@ Latency-first polling + email backstop pattern, modular resume approach, locked 
 ## How any agent / bot should use this repo
 1. Confirm required MCP connectors are connected (Gmail, Notion, GitHub).
 2. Confirm `jobs_gmail` in `shared_config.yaml` has been changed to the correct address.
-3. Read this README for the overall goal and flow.
-4. Read `LOCKED_RULES.yaml` and treat every rule as mandatory.
-5. Read `docs/RESUME_RULES.md` for resume creation and tailoring.
-6. Read `shared_config.yaml` and `config/SCHEDULES.yaml` for operational settings.
-7. Read `docs/AGENT_GUIDE.md` if you are not a Grok bot.
-8. Read the relevant file under `bots/` for your specific role.
-9. Pull latest before major runs. Propose changes via PRs.
-10. **Commit every change** you make to rules, configs, or schedules so the repo stays the living source of truth.
+3. Confirm the blacklist in `shared_config.yaml` has been adjusted (remove Auger if not Sai).
+4. Read this README for the overall goal and flow.
+5. Read `LOCKED_RULES.yaml` and treat every rule as mandatory.
+6. Read `docs/RESUME_RULES.md` for resume creation and tailoring.
+7. Read `shared_config.yaml` and `config/SCHEDULES.yaml` for operational settings.
+8. Read `docs/AGENT_GUIDE.md` if you are not a Grok bot.
+9. Read the relevant file under `bots/` for your specific role.
+10. Pull latest before major runs. Propose changes via PRs.
+11. **Commit every change** you make to rules, configs, or schedules so the repo stays the living source of truth.
 
 **Candidate**: Sai Sharan Karam (mid-level SWE, Troy MS CS, Infor/Auger background). Jobs Gmail: saikaram2008@gmail.com. Focus: prep + high-agency applications.
 
