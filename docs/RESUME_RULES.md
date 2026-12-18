@@ -12,7 +12,8 @@ These rules are agent-agnostic. Claude, Codex, Gemini, Grok, or any other agent 
   - Quadrant: Oct 2024 – Apr 2025
   - Infor: Jul 2019 – Aug 2022
   - Troy MS: Aug 2022 – May 2024
-- Auger experience must remain. Do not apply to Auger jobs.
+- Auger experience must remain on the resume.
+- **Auger blacklist is personal to Sai only** (do not apply to Auger jobs). Others should remove or replace it in `shared_config.yaml`.
 
 ## Structure (from Bloomberg reference)
 - One full page, no large white space.
@@ -47,3 +48,4 @@ These rules are agent-agnostic. Claude, Codex, Gemini, Grok, or any other agent 
 4. Tailor top bullets for ATS keywords and vibe with the role.
 5. Keep dates/employers/titles unchanged.
 6. Log any added skills.
+7. Adjust the blacklist in `shared_config.yaml` as needed (Auger is Sai-only).
