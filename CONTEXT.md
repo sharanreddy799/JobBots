@@ -2,6 +2,10 @@
 
 Living log of durable rules, architectural decisions, and chat context for current and future agents. Keep this file updated and committed whenever an important operational decision is made.
 
+## 2026-12-18 — Auger Blacklist Scope Clarification
+- The Auger company blacklist is **personal to Sai only**, not a universal rule, and is configurable in `shared_config.yaml`. Others reusing `JobBots` should remove or replace it.
+- Auger work experience remains on Sai's resumes.
+
 ## 2026-12-18 — Mandatory GitHub Source-of-Truth Rule (LOCKED)
 - **Rule:** Whenever any bot (or Sai) changes rules, configs, schedules, resume rules, filters, or important operational decisions, commit the change to `sharanreddy799/JobBots` immediately.
 - **Context capture:** Durable rules and chat context that matter for future agents or iterations belong in `docs/`, `config/`, or this `CONTEXT.md`.

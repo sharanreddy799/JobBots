@@ -16,9 +16,10 @@ sponsorship:
   default: "No"
   yes_only_if: "question explicitly names STEM OPT (Dec 14 standing rule) or role posting explicitly states sponsorship available"
 
-# Blacklist is configurable in shared_config.yaml.
-# Auger is personal to Sai only (do not apply to Auger jobs; experience stays on resume).
-# Others should edit or remove it.
+blacklist:
+  configured_in: "shared_config.yaml"
+  personal_to_candidate: true
+  notes: "Company blacklists (e.g., Auger for Sai) are personal and configurable in shared_config.yaml — not a universal rule. Anyone reusing this repo should remove or replace them. Auger experience remains on Sai's resumes."
 
 resume:
   modular_bases: ["Backend/API", "Data/Platform", "Full-Stack"]
