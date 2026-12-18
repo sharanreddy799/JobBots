@@ -3,6 +3,9 @@
 ## Goal
 Maximize high-quality, latency-first applications to Software Engineer / SDE / Backend / Full-Stack / Data roles at H-1B sponsoring companies (Tier A priority, full US coverage) so the candidate can focus exclusively on interview prep. Target: ~50–150 highly targeted applications per day with strong ATS-aligned resumes, near-real-time detection, and modular tailoring.
 
+## Standing Rule: Repo Is the Living Source of Truth
+**Whenever any bot (or the user) makes a change** to rules, configs, schedules, resume rules, filters, form answers, or important operational decisions, it **must be committed** to this repo immediately. Relevant chat context or decisions that matter for future agents should also be captured in `docs/`, `config/`, or a dedicated context file. The repo is the single source of truth for all agents (Grok, Claude, Codex, Gemini, etc.).
+
 ## Onboarding (start here for any new agent or friend)
 
 **Step 1 — Connect required MCP / connectors**
@@ -118,6 +121,7 @@ The system is a set of specialized long-lived bots that share files and a tracke
 - **Volume & windows**: Full US scan. EarlySignal 24/7 for Lead Finder on SDE matches. Applications around the clock. Outreach only on hiring posts after core hours.
 - **Tracking**: Everything logged to Notion (Applications DB, daily digests, latency metrics: posted_at → detected_at → applied_at). Daily EOD feedback loop.
 - **Token discipline**: Minimal inter-bot chat; prefer shared files.
+- **Repo sync**: All changes to rules, configs, schedules, or operational decisions must be committed to this repo.
 
 ## Key Files (versioned here)
 - `shared_config.yaml` — central config (**change `jobs_gmail` first**)
@@ -157,8 +161,8 @@ This repo is the **single source of truth** for goals, architecture, and locked 
 6. **Bot setup**  
    Each bot should be instructed to read this repo at startup or before major runs. The architecture is intentionally microservice-style so individual bots can be swapped or run on different platforms as long as they honor the shared configs and tracker.
 
-7. **Keep schedules in sync**  
-   When you change any automation schedule, update `config/SCHEDULES.yaml` and commit.
+7. **Keep everything in sync**  
+   When any rule, config, schedule, or important decision changes, commit it to this repo.
 
 8. **Iterate safely**  
    Propose changes via PRs. Keep secrets, runtime state, and high-churn files out of the repo (see `.gitignore`).
@@ -179,7 +183,7 @@ Latency-first polling + email backstop pattern, modular resume approach, locked 
 7. Read `docs/AGENT_GUIDE.md` if you are not a Grok bot.
 8. Read the relevant file under `bots/` for your specific role.
 9. Pull latest before major runs. Propose changes via PRs.
-10. When schedules change, update `config/SCHEDULES.yaml` and commit.
+10. **Commit every change** you make to rules, configs, or schedules so the repo stays the living source of truth.
 
 **Candidate**: Sai Sharan Karam (mid-level SWE, Troy MS CS, Infor/Auger background). Jobs Gmail: saikaram2008@gmail.com. Focus: prep + high-agency applications.
 
