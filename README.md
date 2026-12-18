@@ -11,12 +11,13 @@ Before running any bot, connect these:
 
 | Connector | Required? | Purpose |
 |-----------|-----------|---------|
-| **Gmail** | **Required** | Jobs inbox (alerts, confirmations, recruiter replies). Default: saikaram2008@gmail.com |
-| **Notion** | **Required** | Applications database, daily digests, latency tracking, visibility |
-| **GitHub** | **Required** | This repo — source of truth for configs, rules, and bot instructions |
-| **Tsenta** | **Optional** | Auto-apply lane for supported ATS. System works without it (ApplyEngine covers the rest) |
+| **Gmail** (jobs inbox) | **Required** | Job alert ingestion, ATS OTPs, recruiter / interview watch. Default: saikaram2008@gmail.com |
+| **Notion** | **Required** | Applications database, daily digests, companies & boards, signals |
+| **GitHub** | **Required** | This repo — source of truth for configs, locked rules, filters, and bot instructions |
+| **Google Calendar** | Recommended | Interview scheduling checks |
+| **Tsenta** | **Optional** | High-speed auto-apply for supported ATS. System works without it (ApplyEngine covers the rest) |
 
-Other connectors (Calendar, Slack, etc.) are optional and only needed if you expand outreach or scheduling.
+Other connectors (Drive, Todoist, etc.) are optional.
 
 **Step 2 — Read in this order**
 1. This README (goal + flow)
