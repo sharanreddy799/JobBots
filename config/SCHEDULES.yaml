@@ -1,0 +1,27 @@
+# Automation Schedules (all times PT / America/Los_Angeles)
+# When any schedule changes, update this file and commit to keep GitHub in sync.
+
+earlysignal:
+  poller_daemon: continuous (30s cycle, 7:00 AM–5:00 PM)
+  queue_watch: "*/5 7-17 * * *"  # every 5 min during window
+  evening_hiring_post_search: "15 17,19,21 * * *"  # 5:15, 7:15, 9:15 PM
+
+tsenta_bot:
+  hourly_approvals: "0 * * * *"  # hourly 24/7
+
+alert_subscriber:
+  gmail_listener: real-time 24/7
+  daily_subscription_growth: "0 9 * * *"  # 9:00 AM
+
+jobops:
+  morning_health_check: "30 7 * * *"  # 7:30 AM
+  email_interview_watch: "0 7-21/2 * * *"  # every 2 hours 7 AM–9 PM
+  daily_notion_digest: "0 17 * * *"  # 5:00 PM
+  daily_latency_report: "0 20 * * *"  # 8:00 PM
+  weekly_coverage_expansion: "0 8 * * 1"  # Mondays 8:00 AM
+
+linkedin:
+  inbox_check: "49 6-16 * * 1-5"  # hourly weekdays
+
+apply_engine:
+  mode: push-driven on handoffs
