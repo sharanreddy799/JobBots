@@ -23,7 +23,7 @@ filters:
     - SAP
     - Salesforce
     - Dynamics
-    - senior-only
+    - requires 8+ yrs   # 2026-12-18 18:03 PT: years cap raised to <=7 (was senior-only)
     - clearance
   prefer_match_pct: 80
 
@@ -42,3 +42,10 @@ resume:
   dates_locked: true
   metrics_ranges_allowed: true
   ats_keywords_priority: true
+
+# 2026-12-18 18:03 PT (Sai approved four filter relaxations)
+filters_relaxations:
+  years_cap_max_required_years: 7      # skip 8+; Amazon SDE III / L6 still skipped
+  adjacent_stack_allowed: ["Go", "Kotlin", "C#", "Ruby", "LangChain", "LangGraph"]   # backend/full-stack/AI-app; resume stays 100% honest
+  auto_apply_ai_agentic_and_swe_infra: true   # no manual hold; still skip/hold SOC/SIEM, IT-ops/helpdesk, customer support
+  title_allowlist_additions: ["AI Engineer", "Member of Technical Staff", "Product Engineer", "Data Platform", "Lead IC (Lead Engineer, Tech Lead, Technical Lead)"]

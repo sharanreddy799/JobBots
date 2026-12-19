@@ -31,9 +31,16 @@ filters_exclude:
   - SAP
   - Salesforce
   - Dynamics
-  - senior-only (>5 yrs required)
+  - roles requiring 8+ yrs (years cap raised to <=7 on 2026-12-18 18:03 PT; was senior-only >5 yrs required)
   - Amazon SDE III / L6
   - clearance / defense / FedRAMP IL5
+
+# 2026-12-18 18:03 PT (Sai approved) — four filter relaxations
+filter_relaxations_2026_12_18:
+  years_cap: "Apply when minimum required experience is <=7 years. Skip 8+, pure people-management, Principal/Director/VP/Staff. Amazon SDE III / L6 stays skipped."
+  adjacent_stack: "Go, Kotlin, C#, Ruby, LangChain/LangGraph allowed on backend/full-stack/AI-app roles. Resumes stay 100% honest (never claim unlisted skills). Still skip pure C/C++, embedded, firmware, kernel, mobile (iOS/Android/Swift), PHP, SAP/Salesforce/ERP."
+  auto_apply_ai_infra: "Auto-apply AI/Agentic SWE and SWE-leaning Infrastructure/Platform roles instead of holding for manual review. Still skip/hold security-team/SOC/SIEM, pure IT-ops/helpdesk, customer support."
+  title_allowlist: "EarlySignal title gate also allows AI Engineer, Member of Technical Staff, Product Engineer, Data Platform, hands-on Lead IC. Manager/Director/VP/Principal/Staff Engineer/Intern/Sales/Support/Solutions/Recruiter stay excluded."
 
 volume_target: "50-150 targeted apps/day"
 latency_priority: true
