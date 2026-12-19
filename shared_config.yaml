@@ -49,3 +49,12 @@ filters_relaxations:
   adjacent_stack_allowed: ["Go", "Kotlin", "C#", "Ruby", "LangChain", "LangGraph"]   # backend/full-stack/AI-app; resume stays 100% honest
   auto_apply_ai_agentic_and_swe_infra: true   # no manual hold; still skip/hold SOC/SIEM, IT-ops/helpdesk, customer support
   title_allowlist_additions: ["AI Engineer", "Member of Technical Staff", "Product Engineer", "Data Platform", "Lead IC (Lead Engineer, Tech Lead, Technical Lead)"]
+
+# 2026-12-18 6:10 PM PT (Sai standing rule) — monthly branch workflow for sharanreddy799/JobBots
+monthly_branch_workflow:
+  enabled: true
+  since: "2026-12-18T18:10:00-08:00"
+  branch_pattern: "month-YYYY-MM"
+  current_branch: "month-2026-12"
+  base_branch: "main"
+  rule: "Every month, create a new branch named month-YYYY-MM from main (starting with month-2026-12, cut from main at dc420cb on 2026-12-18). Commit all ongoing changes, rules, configs, schedules, experiments, and iterations for that month to the monthly branch, not directly to main. At month end or when ready, merge or open a PR from month-YYYY-MM back to main."

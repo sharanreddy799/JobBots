@@ -2,6 +2,13 @@
 
 Living log of durable rules, architectural decisions, and chat context for current and future agents. Keep this file updated and committed whenever an important operational decision is made.
 
+## 2026-12-18 6:10 PM PT — Monthly Branch Workflow (Sai standing rule)
+- **Rule:** Every month, create a new branch named `month-YYYY-MM` from `main` in `sharanreddy799/JobBots`, starting with `month-2026-12`. Commit all ongoing changes, rule/config/schedule updates, experiments, and iterations for that month to that month's branch, **not directly to `main`**.
+- **Merge back:** At month end or when ready, merge or open a PR from `month-YYYY-MM` back to `main`.
+- **Current branch:** `month-2026-12`, cut from `main` at `dc420cb` on 2026-12-18.
+- **Scope:** JobOps, EarlySignal, TsentaBot, ApplyEngine, AlertSubscriber, and LinkedIn. This extends the locked GitHub source-of-truth rule: commits still go to `sharanreddy799/JobBots`, but onto the current monthly branch.
+- **Recorded in:** `LOCKED_RULES.yaml` and `shared_config.yaml` (`monthly_branch_workflow`); runtime `shared_config.yaml` and `job-tracker/SHARED_RULES.md` on the shared machine.
+
 ## 2026-12-18 6:03 PM PT — Four Filter Relaxations (Sai approved)
 - **1. Years cap <=7 (was <=5):** apply when the minimum required experience is 7 years or fewer (or a range whose low end is <= 7). Still skip 8+ years, pure people-management, Principal/Director/VP/Staff. **Amazon SDE III / Senior SDE / L6 stays skipped** even at 5+ years.
 - **2. Adjacent stack OK:** Go, Kotlin, C#, Ruby, LangChain/LangGraph on backend / full-stack / AI-application roles are no longer a skip. Resumes stay **100% honest** — never claim a language/framework the candidate has not used. Still skip pure C/C++, embedded, firmware, kernel, mobile (iOS/Android/Swift), PHP, SAP/Salesforce/ERP, no-sponsorship, clearance/federal/FedRAMP IL5.

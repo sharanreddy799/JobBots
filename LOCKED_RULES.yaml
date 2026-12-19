@@ -7,6 +7,14 @@ github_source_of_truth:
   mandatory_sync: true
   notes: "Whenever any bot (or Sai) changes rules, configs, schedules, resume rules, filters, or important operational decisions, commit the update to sharanreddy799/JobBots immediately. Capture any durable rules or chat context relevant to future agents or iterations in docs/, config/, or CONTEXT.md."
 
+# 2026-12-18 6:10 PM PT (Sai standing rule) — monthly branch workflow
+monthly_branch_workflow:
+  locked: true
+  branch_pattern: "month-YYYY-MM"
+  current_branch: "month-2026-12"
+  base_branch: "main"
+  notes: "Every month, create a new branch named month-YYYY-MM from main (starting with month-2026-12, cut from main at dc420cb on 2026-12-18). Commit all ongoing changes, rules, configs, schedules, experiments, and iterations for that month to the monthly branch, not directly to main. At month end or when ready, merge or open a PR from month-YYYY-MM back to main."
+
 ai_application_questions:
   default_answer: "No"
   locked: true
