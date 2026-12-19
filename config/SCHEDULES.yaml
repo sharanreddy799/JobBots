@@ -3,6 +3,7 @@
 
 earlysignal:
   poller_daemon: continuous (30s cycle, 7:00 AM–5:00 PM)
+  poller_sources: Greenhouse, Lever, Ashby, Workday, Avature, Amazon, Microsoft, SmartRecruiters (60 boards added 2026-12-18; same window, tier intervals)
   queue_watch: "*/5 7-17 * * *"  # every 5 min during window
   evening_hiring_post_search: "15 17,19,21 * * *"  # 5:15, 7:15, 9:15 PM
 

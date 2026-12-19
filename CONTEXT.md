@@ -2,6 +2,18 @@
 
 Living log of durable rules, architectural decisions, and chat context for current and future agents. Keep this file updated and committed whenever an important operational decision is made.
 
+## 2026-12-18 — EarlySignal: SmartRecruiters Poller Integration (Sai approved, [t145u])
+- **Decision:** Add SmartRecruiters to EarlySignal's poller using the public JSON API (no new bot).
+- **API:** `GET https://api.smartrecruiters.com/v1/companies/<token>/postings?limit=100&offset=N&country=us` (server caps limit at 100; `country=us` is honored; results are newest-first by `releasedDate`). Detail/JD: `.../postings/<id>` → `jobAd.sections` (companyDescription, jobDescription, qualifications, additionalInformation).
+- **Fields:** `id` → job_id, `name` → title, `location.fullLocation` (+ Remote flag) → locations, `location.country` → country_codes, `releasedDate` → posted_at with `posted_at_precision: exact`. Apply URL: `https://jobs.smartrecruiters.com/<token>/<id>` (verified live).
+- **Paging cap:** US only, newest first; stop when a page ends older than 8 days or after 6 pages (600 postings). Config: live `shared_config.yaml` → `earlysignal_polling.smartrecruiters {country, page_size, max_pages, stop_after_days}`.
+- **Scheduling:** SmartRecruiters boards use the heavy (paged) fetch pool and their existing tier interval (rest 60 min, B 30 min, A 10 min). Errors use the same per-board backoff as other ATS; a partial first listing is not baselined.
+- **Pruning funnel:** 822 SmartRecruiters rows in `data/careers_map.csv` → 765 unique board tokens → 581 non-staffing (184 excluded via sponsors_master `latency_skip`, `staffing_flagged_20261208.csv`, blocklists, staffing-name rules) → 67 with ≥1 US posting in the last 60 days → **60 enabled** after excluding 7 staffing/consulting/outsourcing firms (Allegis Global Solutions, Zillion Technologies, BETSOL, Sutherland, Talan, Endava, Logic20/20). Empty/abandoned shells (e.g., Uber 0 jobs; Wayfair, ByteDance, Sonsoft, Integrated Resources last posted 2017–2018) dropped.
+- **Enabled examples:** AbbVie, Turner & Townsend, Equinox, Public Storage, Intuitive Surgical, Harvard University, Red Bull, Arista Networks, Freshworks, Experian, Solidigm, Mirantis, Wise, Nielsen, Optimizely, Canva, Microchip, DNAnexus, Jitterbit.
+- **First cycle (2026-12-18 5:22 PM PT, targeted SmartRecruiters-only run outside the 7 AM–5 PM window):** 60/60 boards polled, 0 errors, 3,245 US postings listed, 2,933 older postings baselined as seen, 312 fresh (<24h) postings screened, 0 passed filters (mostly non-SWE/manager titles; one Intuitive Senior Software Engineer rejected for 8+ yrs). `early_matches.jsonl` unchanged. All 60 boards recorded in `state.json` baselined_boards.
+- **Daemon:** restarted cleanly after the baseline; new PID 728686 (old 6646), idling outside the poll window as configured. Live board feed is now 1,992 boards (1,988 active).
+- **Runtime files (shared machine, not in this repo):** `earlysignal/es_extract.py`, `earlysignal/poller.py`, `earlysignal/filters.yaml` (allowed_ats), `shared_config.yaml`, `data/careers_map.csv`, `data/poll_ready_boards.json`; backups suffixed `.bak-20261218-1720-smartrecruiters`.
+
 ## 2026-12-18 — Auger Blacklist Scope Clarification
 - The Auger company blacklist is **personal to Sai only**, not a universal rule, and is configurable in `shared_config.yaml`. Others reusing `JobBots` should remove or replace it.
 - Auger work experience remains on Sai's resumes.

@@ -15,6 +15,10 @@ High-frequency detection. Poll Tier A ATS boards (Greenhouse/Lever/Ashby primary
 ## Outputs
 - `queue/early_matches.jsonl` (with posted_at, detected_at, precision)
 
+## Sources polled
+- Greenhouse, Lever, Ashby (primary), Workday, Avature, Amazon (amazon.jobs), Microsoft careers
+- SmartRecruiters (added 2026-12-18, Sai approved): public API `api.smartrecruiters.com/v1/companies/<token>/postings?country=us`, 60 active non-staffing boards. See `CONTEXT.md`.
+
 ## Rules
 - Force high priority on alert_email leads
 - Dedupe against seen.jsonl / claims.jsonl
