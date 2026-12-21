@@ -25,3 +25,4 @@ High-frequency detection. Poll Tier A ATS boards (Greenhouse/Lever/Ashby primary
 - Full US coverage; WA is priority flag, not filter
 - Freshness bias: <24h = top priority
 - 24/7 for Lead Finder on SDE / close matches
+- 2026-12-21 (Sai): high-agency startups included. 110 `priority_startup` boards polled every 3 min (63 added, 37 promoted). IC "Founding Engineer" passes the title gate. See `config/earlysignal_startup_boards.md`.

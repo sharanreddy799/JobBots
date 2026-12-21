@@ -2,6 +2,16 @@
 
 Living log of durable rules, architectural decisions, and chat context for current and future agents. Keep this file updated and committed whenever an important operational decision is made.
 
+## 2026-12-21 1:15 PM PT — EarlySignal: high-agency startup coverage (Sai [pt155u])
+- **Ask:** Sai: "Common do try startups as well which want high agency".
+- **Before:** 1,992 loaded boards. Only 10 were tier `priority_startup` (3-min fast group). Many startup boards sat in `rest` (20–60 min), `C` (20 min) or `us_software` (60 min). The title gate dropped bare "Founding Engineer" (`title_not_se_ic`).
+- **Change (runtime, shared machine):** added **63 new startup boards** (Ashby 50, Greenhouse 12, Lever 1), each verified live (HTTP 200 + live jobs), and promoted **37 existing startup boards** (from rest/C/us_software) to `priority_startup`. `priority_startup` is now **110 boards** (Ashby 86, Greenhouse 23, Lever 1), polled every 3 min with Tier A. Loaded boards: 1,992 → 2,055.
+- **Title gate:** `earlysignal/filters.yaml` `title_phrases` += `founding engineer` (IC only; Staff/Manager/Intern/mobile rejects and FDE exclusion unchanged).
+- **Excluded:** Anduril, Palantir, Shield AI, Skydio (defense), Auger, SipX, Slight Edge AI, RapidCrew, Salesforce, Coinbase, Chainguard; `nonsponsor` boards not promoted. Dropped `ashby/magic` (Loyalist, not Magic AI).
+- **Board list:** `config/earlysignal_startup_boards.md`.
+- **Activation:** the daemon reloads the board list and filters.yaml every cycle; it picked up all 100 boards at 1:22 PM PT (PID 756333, no restart). First pass enqueued Resend Data Engineer and Meow Software Engineer x2 (Meow JDs require US citizenship/PR, no sponsorship).
+- **Backups:** `*.bak-20261221-startups`.
+
 ## 2026-12-18 6:10 PM PT — Monthly Branch Workflow (Sai standing rule)
 - **Rule:** Every month, create a new branch named `month-YYYY-MM` from `main` in `sharanreddy799/JobBots`, starting with `month-2026-12`. Commit all ongoing changes, rule/config/schedule updates, experiments, and iterations for that month to that month's branch, **not directly to `main`**.
 - **Merge back:** At month end or when ready, merge or open a PR from `month-YYYY-MM` back to `main`.
