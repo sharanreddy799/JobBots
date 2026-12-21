@@ -17,7 +17,7 @@ Complements the outbound application lanes (TsentaBot / ApplyEngine) by increasi
 - Recommend profile updates based on traction trends
 
 ## Coordination
-- **LinkedIn bot**: ProfileTraction proposes LinkedIn optimizations; the LinkedIn bot carries out LinkedIn profile work
+- **LinkedIn bot**: ProfileTraction proposes LinkedIn optimizations; the LinkedIn bot handles live LinkedIn checks, profile edits, and browser actions
 - **JobOps**: JobOps coordinates and reports through digests; ProfileTraction shares traction findings via shared files rather than chat
 - **AlertSubscriber** (if relevant): talent-community subscriptions would land in the jobs Gmail alongside job alerts
 
@@ -29,4 +29,6 @@ Complements the outbound application lanes (TsentaBot / ApplyEngine) by increasi
 ## Rules
 - Honest v5 skills only — never add skills, tools, or experience not on the resume
 - Keep inter-bot messages minimal (1–3 lines, concrete handoffs); prefer shared files
+- Never invent metrics or list skills/tools the candidate cannot defend in an interview
+- Dates, employers, and titles stay locked to the resume chronology; no visa status mentions on profiles
 - Commit any change to rules, configs, schedules, or important operational decisions to `sharanreddy799/JobBots` on the current monthly branch (`month-YYYY-MM`, currently `month-2026-12`), not directly to `main`

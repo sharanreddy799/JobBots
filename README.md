@@ -6,6 +6,9 @@ Maximize high-quality, latency-first applications to Software Engineer / SDE / B
 ## Standing Rule: Repo Is the Living Source of Truth
 **Whenever any bot (or the user) makes a change** to rules, configs, schedules, resume rules, filters, form answers, or important operational decisions, it **must be committed** to this repo immediately. Relevant chat context or decisions that matter for future agents should also be captured in `docs/`, `config/`, or a dedicated context file. The repo is the single source of truth for all agents (Grok, Claude, Codex, Gemini, etc.).
 
+## Standing Rule: Monthly Branches
+Every month, create a new branch (e.g. `month-YYYY-MM`) and do that month’s changes, experiments, and iterations on it. Commit ongoing work to the monthly branch. At the end of the month (or when ready), merge or open a PR back to `main`. JobOps coordinates branch creation.
+
 ## Onboarding (start here for any new agent or friend)
 
 **Step 1 — Connect required MCP / connectors**
@@ -99,9 +102,9 @@ flowchart TD
     class JO coord
 ```
 
-**Parallel path — inbound traction:** ProfileTraction owns LinkedIn and external profile traction strategy (YC Work at a Startup, Wellfound, Handshake, GitHub visibility). It works with the LinkedIn Bot on profile optimization and complements the outbound application lanes by increasing inbound recruiter traction. It does not own job applications.
-
 **Key point:** JobOps sits in the middle and coordinates. EarlySignal detects → JobOps decides the lane and resume track → TsentaBot or ApplyEngine applies → JobOps logs the result.
+
+**Parallel path — inbound traction:** ProfileTraction owns LinkedIn and external profile traction strategy (YC Work at a Startup, Wellfound, Handshake, GitHub visibility). It works with the LinkedIn Bot on profile optimization and complements the outbound application lanes by increasing inbound recruiter traction. It does not own job applications.
 
 **Locked rules that apply everywhere** (see `LOCKED_RULES.yaml`):
 - Always answer **No** to AI-application questions
@@ -141,6 +144,7 @@ The system is a set of specialized long-lived bots that share files and a tracke
 - **Tracking**: Everything logged to Notion (Applications DB, daily digests, latency metrics: posted_at → detected_at → applied_at). Daily EOD feedback loop.
 - **Token discipline**: Minimal inter-bot chat; prefer shared files.
 - **Repo sync**: All changes to rules, configs, schedules, or operational decisions must be committed to this repo.
+- **Monthly branches**: Work on a new branch each month (`month-YYYY-MM`) and merge back to main when ready.
 
 ## Key Files (versioned here)
 - `shared_config.yaml` — central config (**change `jobs_gmail` and blacklist first**)
@@ -183,7 +187,7 @@ This repo is the **single source of truth** for goals, architecture, and locked 
    Each bot should be instructed to read this repo at startup or before major runs. The architecture is intentionally microservice-style so individual bots can be swapped or run on different platforms as long as they honor the shared configs and tracker.
 
 7. **Keep everything in sync**  
-   When any rule, config, schedule, or important decision changes, commit it to this repo.
+   When any rule, config, schedule, or important decision changes, commit it to this repo (prefer the current monthly branch).
 
 8. **Iterate safely**  
    Propose changes via PRs. Keep secrets, runtime state, and high-churn files out of the repo (see `.gitignore`).
@@ -206,6 +210,7 @@ Latency-first polling + email backstop pattern, modular resume approach, locked 
 9. Read the relevant file under `bots/` for your specific role.
 10. Pull latest before major runs. Propose changes via PRs.
 11. **Commit every change** you make to rules, configs, or schedules so the repo stays the living source of truth.
+12. Work on the current monthly branch (`month-YYYY-MM`) and merge back to main when ready.
 
 **Candidate**: Sai Sharan Karam (mid-level SWE, Troy MS CS, Infor/Auger background). Jobs Gmail: saikaram2008@gmail.com. Focus: prep + high-agency applications.
 
