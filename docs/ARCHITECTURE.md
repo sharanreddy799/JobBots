@@ -28,3 +28,12 @@ This is the actual live flow (confirmed Dec 18, 2026).
    - JobOps owns the daily feedback loop and latency reporting
 
 This keeps detection, coordination, resume prep, and execution cleanly separated while guaranteeing a matching job gets applied with the right resume.
+
+## Supabase Coordination Layer (approved 2026-12-21, not live yet)
+
+Sai approved a Supabase Postgres `jobs` table plus a shared Python CLI (`h1b_db.py`) as the coordination layer between bots:
+- **EarlySignal** pushes verified leads (`status='new'`). **TsentaBot** / **ApplyEngine** claim rows atomically (`FOR UPDATE SKIP LOCKED`) and update the status. **JobOps** reads digests and latency aggregates.
+- This removes the EarlySignal → JobOps → TsentaBot relay hop and the per-job Notion writes. Zero duplication and 60-day dedupe are enforced in the DB.
+- Until the table and CLI are live, `tracker.csv` and `queue/claims.jsonl` remain the source of truth.
+
+Full spec: [`docs/SUPABASE.md`](SUPABASE.md). Schema and query patterns: [`config/supabase_ontology.yaml`](../config/supabase_ontology.yaml).

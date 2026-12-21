@@ -1,0 +1,109 @@
+# config/supabase_ontology.yaml — Supabase coordination layer spec
+# Approved by Sai on 2026-12-21. Design only: the jobs table and h1b_db.py are not built yet.
+# Until they are live, tracker.csv and queue/claims.jsonl stay the source of truth for dedupe and claims.
+# Docs: docs/SUPABASE.md. Secrets (SUPABASE_DB_URL / service key) live in the Vault or environment only, never here.
+
+table: jobs
+schema:
+  primary_key: fingerprint
+  columns:
+    fingerprint:   { type: text,        constraints: [primary_key] }
+    company:       { type: text,        constraints: [not_null], notes: "normalized for 60-day dedupe" }
+    title:         { type: text,        constraints: [not_null], notes: "normalized for 60-day dedupe" }
+    job_id:        { type: text }
+    apply_url:     { type: text,        constraints: [not_null] }
+    ats:           { type: text }
+    location:      { type: text }
+    posted_at:     { type: timestamptz }
+    detected_at:   { type: timestamptz, constraints: [not_null], default: now() }
+    status:        { type: text,        constraints: [not_null], default: new, enum: [new, claimed, submitted, held, skipped, failed] }
+    owner:         { type: text,        enum: [tsenta, applyengine], notes: "null until claimed" }
+    tsenta_app_id: { type: text }
+    resume_path:   { type: text,        notes: "honest one-page v5 tailored resume used" }
+    applied_at:    { type: timestamptz }
+    notes:         { type: text,        notes: "short; keep long notes out of hot queries" }
+    updated_at:    { type: timestamptz, constraints: [not_null], default: now(), notes: "set on every write" }
+  indexes:
+    - { name: jobs_company_title_updated_idx, columns: [company, title, updated_at], purpose: "60-day dedupe by normalized company + title" }
+    - { name: jobs_job_id_idx,                columns: [job_id],                    purpose: "60-day dedupe by job_id" }
+    - { name: jobs_status_detected_idx,       columns: [status, detected_at],       purpose: "queue claims, oldest new first" }
+
+bot_permissions:
+  EarlySignal:
+    operations: [push]
+    push: "INSERT ... ON CONFLICT (fingerprint) DO NOTHING as status='new'; runs the 60-day dedupe check first and skips duplicates and blacklisted companies."
+  TsentaBot:
+    operations: [claim, update]
+    claim: "FOR UPDATE SKIP LOCKED with owner='tsenta'; takes ATS types Tsenta supports; fast-exits quietly on 0 rows."
+    update: "sets submitted | held | skipped | failed (plus tsenta_app_id, resume_path, applied_at)."
+  ApplyEngine:
+    operations: [claim, update]
+    claim: "FOR UPDATE SKIP LOCKED with owner='applyengine'; fallback ATS only (ATS types Tsenta does not support); fast-exits quietly on 0 rows."
+    update: "sets submitted | held | skipped | failed (plus resume_path, applied_at)."
+  JobOps:
+    operations: [digest, export]
+    digest: "read-only 24h summary and latency aggregates (posted_at -> detected_at -> applied_at)."
+    export: "optional nightly sync to tracker.csv / Notion summary instead of per-job Notion writes."
+
+access:
+  cli: "h1b_db.py (shared Python CLI over psycopg or the Supabase PostgREST API)"
+  python_first: true
+  no_step_by_step_mcp_queries: true
+  output: "only requested columns and rows (e.g. LIMIT 5, ~200-500 bytes) or a one-line result"
+
+query_patterns:
+  push: |
+    INSERT INTO jobs (fingerprint, company, title, job_id, apply_url, ats, location, posted_at, detected_at, status)
+    VALUES (%(fingerprint)s, %(company)s, %(title)s, %(job_id)s, %(apply_url)s, %(ats)s, %(location)s, %(posted_at)s, %(detected_at)s, 'new')
+    ON CONFLICT (fingerprint) DO NOTHING
+    RETURNING fingerprint;
+  dedupe_check_60d: |
+    SELECT fingerprint, status, owner, updated_at FROM jobs
+    WHERE (job_id = %(job_id)s OR (company = %(company)s AND title = %(title)s))
+      AND updated_at >= now() - interval '60 days'
+      AND status IN ('claimed', 'submitted', 'held')
+    LIMIT 5;
+  claim: |
+    UPDATE jobs SET status = 'claimed', owner = %(owner)s, updated_at = now()
+    WHERE fingerprint IN (
+      SELECT fingerprint FROM jobs
+      WHERE status = 'new'
+      ORDER BY detected_at
+      LIMIT %(limit)s            -- e.g. 5
+      FOR UPDATE SKIP LOCKED
+    )
+    RETURNING fingerprint, company, title, job_id, apply_url, ats, location;
+  update_status: |
+    UPDATE jobs SET status = %(status)s,        -- submitted | held | skipped | failed
+                    tsenta_app_id = COALESCE(%(tsenta_app_id)s, tsenta_app_id),
+                    resume_path   = COALESCE(%(resume_path)s, resume_path),
+                    applied_at    = COALESCE(%(applied_at)s, applied_at),
+                    notes         = COALESCE(%(notes)s, notes),
+                    updated_at    = now()
+    WHERE fingerprint = %(fingerprint)s AND owner = %(owner)s
+    RETURNING fingerprint, status;
+  digest_24h: |
+    SELECT status, owner, count(*) AS n,
+           round(avg(extract(epoch FROM (applied_at - detected_at)) / 60)) AS avg_detect_to_apply_min,
+           round(avg(extract(epoch FROM (applied_at - posted_at)) / 60))   AS avg_post_to_apply_min
+    FROM jobs
+    WHERE updated_at >= now() - interval '24 hours'
+    GROUP BY status, owner
+    ORDER BY status, owner;
+  chunked_backfill: |
+    -- Python reads tracker.csv / claims.jsonl from disk and upserts 500-row batches; prints a one-line summary.
+    INSERT INTO jobs (fingerprint, company, title, job_id, apply_url, ats, location, posted_at, detected_at,
+                      status, owner, tsenta_app_id, resume_path, applied_at, notes, updated_at)
+    VALUES %s          -- 500 rows per batch (psycopg execute_values)
+    ON CONFLICT (fingerprint) DO NOTHING;   -- use DO UPDATE to refresh existing rows
+
+rules_alignment:
+  zero_duplication: true            # PK + ON CONFLICT + FOR UPDATE SKIP LOCKED claims written before submit
+  dedupe_window_days: 60            # job_id OR normalized company + title
+  python_first_no_mcp_chatter: true
+  secrets_in_vault_only: true
+  ai_application_questions: "No"    # locked; never held
+  resumes: "honest, one-page, v5 tailored"
+  blacklist: "configurable in shared_config.yaml; Auger is personal to Sai"
+  apply_lanes: "TsentaBot takes ATS types Tsenta supports; ApplyEngine is the fallback for unsupported ATS only"
+  source_of_truth_until_live: "tracker.csv + queue/claims.jsonl"
