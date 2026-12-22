@@ -2,6 +2,12 @@
 
 Living log of durable rules, architectural decisions, and chat context for current and future agents. Keep this file updated and committed whenever an important operational decision is made.
 
+## 2026-12-21 — EarlySignal: Microsoft Fabric / OneLake high-priority keyword signal (Sai via LinkedIn)
+- **Ask:** track Microsoft Fabric / OneLake engineering openings across H-1B sponsor companies.
+- **Change:** `filters.yaml` block `high_priority_keyword_signals` (patterns `microsoft fabric`, `ms fabric`, `onelake`/`one lake`/`one-lake`, case-insensitive, word boundaries). `poller.py` and `alert_ingest.py` boost an already-passing lead to `priority: high` and tag `signals: ["fabric_signal"]`. Plain "fabric" (clothing, Azure Service Fabric) does not match. Hard filters unchanged; no schedule change.
+- **Coverage:** all 36 sponsors from the LinkedIn Fabric scan are already polled; Microsoft via bespoke board; UiPath and Sazabi already polled. No verified supported board for LSEG (Workday, HTTP 429 at check), Milliman (UKG), Lumen (Eightfold), IFS (HTTP 429), Osmos (nonsponsor, page did not load). No boards added or re-tiered.
+- **Details:** `config/earlysignal_fabric_signal.md`.
+
 ## 2026-12-21 1:15 PM PT — EarlySignal: high-agency startup coverage (Sai [pt155u])
 - **Ask:** Sai: "Common do try startups as well which want high agency".
 - **Before:** 1,992 loaded boards. Only 10 were tier `priority_startup` (3-min fast group). Many startup boards sat in `rest` (20–60 min), `C` (20 min) or `us_software` (60 min). The title gate dropped bare "Founding Engineer" (`title_not_se_ic`).
