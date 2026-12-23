@@ -43,7 +43,8 @@ to **your own** jobs inbox. Do **not** leave Sai's email (`saikaram2008@gmail.co
 5. `docs/RESUME_RULES.md` + `docs/RESUME_MEMORY.md` (resume creation + permanent memory)
 6. `config/SCHEDULES.yaml` (automation schedules)
 7. `docs/AGENT_GUIDE.md` (works for Claude, Codex, Gemini, Grok, etc.)
-8. Your bot’s file under `bots/`
+8. `docs/PHONE_CALLS.md` (phone-call setup and when any bot may call the user)
+9. Your bot’s file under `bots/`
 
 **Step 4 — Adapt other personal parts**
 - Modular resume bases
@@ -118,6 +119,7 @@ flowchart TD
 - Sponsorship default: **No** (Yes only if posting explicitly offers it)
 - Latency-first, modular resumes, exclude SAP/Salesforce/etc.
 - Blacklist is configurable (Auger is personal to Sai)
+- Phone calls to the user only for interview/24h-reply, offer or deadline under 24h, or a bot blocked on the user's decision; max 2 calls/day across all bots; no calls 10 PM–8 AM Central; only from an interactive chat session, preferring a temporary number. See `docs/PHONE_CALLS.md`. Never put the user's phone number in this repo.
 
 ## Architecture (Microservice-style bots)
 
@@ -154,6 +156,7 @@ The system is a set of specialized long-lived bots that share files and a tracke
 - **Token discipline**: Minimal inter-bot chat; prefer shared files.
 - **Repo sync**: All changes to rules, configs, schedules, or operational decisions must be committed to this repo.
 - **Monthly branches**: Work on a new branch each month (`month-YYYY-MM`) and merge back to main when ready.
+- **Phone calls**: Any bot or agent that can place phone calls follows `docs/PHONE_CALLS.md`. Call only for the listed reasons, keep calls under 30 seconds, at most 2 calls per day across all bots, and never between 10 PM and 8 AM Central. Scheduled routine runs cannot place phone calls; call only from an interactive chat session and prefer a temporary number. Never store or share the user's phone number.
 
 ## Key Files (versioned here)
 - `shared_config.yaml` — central config (**change `jobs_gmail` and blacklist first**)
@@ -164,6 +167,7 @@ The system is a set of specialized long-lived bots that share files and a tracke
 - `docs/RESUME_RULES.md` — how resumes are created and tailored (agent-agnostic)
 - `docs/RESUME_MEMORY.md` — permanent resume memory that must never be lost
 - `docs/AGENT_GUIDE.md` — works for Claude, Codex, Gemini, Grok, or any agent
+- `docs/PHONE_CALLS.md` — phone-call setup (caller ID, test calls) and rules for when any bot may call the user
 - `config/SCHEDULES.yaml` — automation schedules (keep in sync when you change routines)
 - `bots/` — per-bot instructions (what each bot must do)
 - `H1B_Grok_Context_Pack.md` / SHARED_RULES.md
@@ -186,8 +190,8 @@ This repo is the **single source of truth** for goals, architecture, and locked 
 3. **Set your own jobs Gmail in `shared_config.yaml`**  
    This is mandatory. The system will use whatever address is in `jobs_gmail` for all alerts, OTPs, and recruiter mail.
 
-4. **Read the README + docs/ARCHITECTURE.md + LOCKED_RULES.yaml + docs/RESUME_RULES.md + docs/RESUME_MEMORY.md + docs/AGENT_GUIDE.md**  
-   These define what the system is trying to achieve, the non-negotiable rules, resume creation, and what each bot is responsible for. Works with any agent.
+4. **Read the README + docs/ARCHITECTURE.md + LOCKED_RULES.yaml + docs/RESUME_RULES.md + docs/RESUME_MEMORY.md + docs/AGENT_GUIDE.md + docs/PHONE_CALLS.md**  
+   These define what the system is trying to achieve, the non-negotiable rules, resume creation, phone-call rules, and what each bot is responsible for. Works with any agent.
 
 5. **Adapt other personal parts**  
    - Modular resume bases (keep the structure, swap content)  
@@ -218,11 +222,12 @@ Latency-first polling + email backstop pattern, modular resume approach, locked 
 6. Read `docs/RESUME_RULES.md` and `docs/RESUME_MEMORY.md` for resume creation and tailoring.
 7. Read `shared_config.yaml` and `config/SCHEDULES.yaml` for operational settings.
 8. Read `docs/AGENT_GUIDE.md` if you are not a Grok bot.
-9. Read the relevant file under `bots/` for your specific role.
-10. Pull latest before major runs. Propose changes via PRs.
-11. **Commit every change** you make to rules, configs, or schedules so the repo stays the living source of truth.
-12. Work on the current monthly branch (`month-YYYY-MM`) and merge back to main when ready.
+9. Read `docs/PHONE_CALLS.md` before placing any phone call to the user. Never write the user's phone number into this repo or into messages between bots.
+10. Read the relevant file under `bots/` for your specific role.
+11. Pull latest before major runs. Propose changes via PRs.
+12. **Commit every change** you make to rules, configs, or schedules so the repo stays the living source of truth.
+13. Work on the current monthly branch (`month-YYYY-MM`) and merge back to main when ready.
 
 **Candidate**: Sai Sharan Karam (mid-level SWE, Troy MS CS, Infor/Auger background). Jobs Gmail: saikaram2008@gmail.com. Focus: prep + high-agency applications.
 
-Last updated: 2026-12-21
+Last updated: 2026-12-23

@@ -64,3 +64,23 @@ earlysignal_startups:
   priority_startup_boards: 110   # 3-min fast group: 10 existing + 63 new verified + 37 promoted
   title_allowlist_additions: ["Founding Engineer"]   # IC only; Staff/Manager/Intern/mobile rejects and FDE exclusion unchanged
   board_list: config/earlysignal_startup_boards.md
+
+# 2026-12-23 — phone calls to the user. Never store the phone number here or anywhere in this repo.
+phone_calls:
+  enabled: true
+  docs: docs/PHONE_CALLS.md
+  number_reference: "the user's verified mobile number"
+  never_store_number: true
+  prefer_temporary_number_for_calls_to_user: true
+  calls_only_from_interactive_chat: true
+  scheduled_routines_can_place_calls: false
+  max_duration_seconds: 30
+  max_calls_per_day_all_bots: 2
+  quiet_hours_timezone: America/Chicago
+  quiet_hours_start: "22:00"
+  quiet_hours_end: "08:00"
+  if_no_answer: message_in_chat
+  may_call_only_for:
+    - recruiter_or_employer_interview_or_reply_within_24h
+    - offer_or_deadline_under_24h
+    - bot_blocked_needs_user_decision

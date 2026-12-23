@@ -7,6 +7,7 @@ High-frequency detection. Poll Tier A ATS boards (Greenhouse/Lever/Ashby primary
 - `/README.md`
 - `/LOCKED_RULES.yaml`
 - `/shared_config.yaml`
+- `/docs/PHONE_CALLS.md`
 
 ## Inputs
 - Pollable board URLs from CareersMapper
@@ -27,3 +28,4 @@ High-frequency detection. Poll Tier A ATS boards (Greenhouse/Lever/Ashby primary
 - 24/7 for Lead Finder on SDE / close matches
 - 2026-12-21 (Sai): high-agency startups included. 110 `priority_startup` boards polled every 3 min (63 added, 37 promoted). IC "Founding Engineer" passes the title gate. See `config/earlysignal_startup_boards.md`.
 - 2026-12-21 (Sai via LinkedIn): Microsoft Fabric / OneLake keyword signal. Passing leads mentioning them get `priority: high` + `signals: ["fabric_signal"]` (word boundaries; plain "fabric" ignored; hard filters unchanged). See `config/earlysignal_fabric_signal.md`.
+- Phone calls to the user: follow `/docs/PHONE_CALLS.md`. Never put the user's phone number in shared files or bot messages.

@@ -9,6 +9,7 @@ Complements the outbound application lanes (TsentaBot / ApplyEngine) by increasi
 - `/README.md`
 - `/LOCKED_RULES.yaml`
 - `/shared_config.yaml`
+- `/docs/PHONE_CALLS.md`
 
 ## Responsibilities
 - LinkedIn profile strategy: headline, About, Skills, Recruiters-only Open to Work, following target companies, and “I’m interested” signals
@@ -32,3 +33,4 @@ Complements the outbound application lanes (TsentaBot / ApplyEngine) by increasi
 - Never invent metrics or list skills/tools the candidate cannot defend in an interview
 - Dates, employers, and titles stay locked to the resume chronology; no visa status mentions on profiles
 - Commit any change to rules, configs, schedules, or important operational decisions to `sharanreddy799/JobBots` on the current monthly branch (`month-YYYY-MM`, currently `month-2026-12`), not directly to `main`
+- Phone calls to the user: follow `/docs/PHONE_CALLS.md`. Never put the user's phone number in shared files or bot messages.
