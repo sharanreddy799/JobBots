@@ -64,3 +64,22 @@ One row per job, keyed by `fingerprint`.
 - **Apply lanes:** TsentaBot takes every ATS Tsenta supports. ApplyEngine is the fallback for unsupported ATS only.
 - **Secrets:** Supabase credentials stay in the Vault or environment. `.gitignore` excludes `secrets/` and `*.env`.
 - **Repo sync:** commit any change to this design, the schema, or the CLI to the current monthly branch.
+
+## `attention_items` table (since 2026-12-23 4:21 PM CT)
+
+Sai chose a Supabase table for user-facing blockers so SystemObserver can query them instead of reading `user_blockers.json`.
+
+`public.attention_items` columns: `id` (text primary key), `kind`, `needs_sai`, `company`, `summary`, `question`, `job_ids` (text array), `status` (`open`, `resolved`, `dismissed`), `updated_at`.
+
+Indexes: `attention_items_open_needs_sai_idx` on `(needs_sai, status, updated_at)` and `attention_items_company_idx` on `(company)`.
+
+`user_blockers.json` stays a mirror until SystemObserver reads the table. Do not store these blockers on `public.jobs`: one blocker can cover several postings, or none.
+
+Open items that need Sai:
+
+```sql
+SELECT id, kind, company, summary, question, job_ids, updated_at
+FROM attention_items
+WHERE needs_sai = true AND status = 'open'
+ORDER BY updated_at DESC;
+```

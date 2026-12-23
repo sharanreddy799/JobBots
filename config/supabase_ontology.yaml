@@ -107,3 +107,50 @@ rules_alignment:
   blacklist: "configurable in shared_config.yaml; Auger is personal to Sai"
   apply_lanes: "TsentaBot takes ATS types Tsenta supports; ApplyEngine is the fallback for unsupported ATS only"
   source_of_truth_until_live: "tracker.csv + queue/claims.jsonl"
+
+# 2026-12-23 4:21 PM CT (Sai chose): user-facing blockers live in attention_items.
+# user_blockers.json stays a mirror until SystemObserver reads this table.
+attention_items:
+  table: attention_items
+  source_of_truth_for: "user-facing blockers and attention items that SystemObserver surfaces to Sai"
+  mirror_file: "/workspace/h1b_system/user_blockers.json"
+  schema:
+    primary_key: id
+    columns:
+      id:         { type: text,        constraints: [primary_key], notes: "stable blocker id, e.g. amazon-identity-verification" }
+      kind:       { type: text,        constraints: [not_null], notes: "identity_verification, sponsorship_answer, required_essay, cover_letter, or similar" }
+      needs_sai:  { type: boolean,     constraints: [not_null], default: true }
+      company:    { type: text }
+      summary:    { type: text,        constraints: [not_null] }
+      question:   { type: text,        notes: "the open ask, null when there is no question" }
+      job_ids:    { type: "text[]",      constraints: [not_null], default: "{}", notes: "one blocker can cover several postings" }
+      status:     { type: text,        constraints: [not_null], default: open, enum: [open, resolved, dismissed] }
+      updated_at: { type: timestamptz, constraints: [not_null], default: now() }
+    indexes:
+      - { name: attention_items_open_needs_sai_idx, columns: [needs_sai, status, updated_at], purpose: "open items that need Sai, newest first" }
+      - { name: attention_items_company_idx,        columns: [company],                      purpose: "lookup by company" }
+  readers: [SystemObserver]
+  writers: [JobOps, TsentaBot, ApplyEngine]
+  query_patterns:
+    open_needs_sai: |
+      SELECT id, kind, company, summary, question, job_ids, updated_at
+      FROM attention_items
+      WHERE needs_sai = true AND status = 'open'
+      ORDER BY updated_at DESC;
+    upsert_item: |
+      INSERT INTO attention_items (id, kind, needs_sai, company, summary, question, job_ids, status, updated_at)
+      VALUES (%(id)s, %(kind)s, %(needs_sai)s, %(company)s, %(summary)s, %(question)s, %(job_ids)s, %(status)s, now())
+      ON CONFLICT (id) DO UPDATE SET
+        kind = EXCLUDED.kind,
+        needs_sai = EXCLUDED.needs_sai,
+        company = EXCLUDED.company,
+        summary = EXCLUDED.summary,
+        question = EXCLUDED.question,
+        job_ids = EXCLUDED.job_ids,
+        status = EXCLUDED.status,
+        updated_at = now();
+    resolve_item: |
+      UPDATE attention_items
+      SET status = 'resolved', updated_at = now()
+      WHERE id = %(id)s
+      RETURNING id, status;
