@@ -2,6 +2,15 @@
 
 Living log of durable rules, architectural decisions, and chat context for current and future agents. Keep this file updated and committed whenever an important operational decision is made.
 
+## 2026-12-23 — Phone calls to the user (setup + call rules)
+- **Ask:** Document how a Grok Bot agent sets up phone calls to the user, and the rules for when any bot may call. Same rules for every bot or agent that can place calls. Do not put the user's phone number in the repo, PRs, or bot-to-bot messages.
+- **Setup (2026-12-23):** Check for a saved caller ID. Verify the user's own mobile as caller ID only when the user asks directly (code texted to the user's verified mobile number; user replies with the code in chat). Tell the user once what caller ID does (shown to people called, callbacks reach their phone, used only for these calls, removable anytime, lasts 45 days). Place a short test call. Show any phone-call terms or approval cards in chat for the user to accept.
+- **Observed test result:** A test call from the user's own verified number reached a "Please enter your password, then press pound" prompt and the phone never rang. A retry from a temporary number rang; the user answered and confirmed they heard the message. Prefer a temporary number for calls to the user unless the own-number path is later shown to ring.
+- **Unattended routine test:** A one-time scheduled routine was set up to test whether a routine can place a call without the user approving it and whether the routine run has a phone tool. Result was not yet known when this entry was written. Do not treat that test as passed until a later update records the outcome. If a routine cannot place the call, say so in chat.
+- **When a bot may call:** recruiter or employer asks for an interview or a reply within 24 hours; the user gets an offer or a deadline is less than 24 hours away; the bot is blocked and needs the user's decision.
+- **Call rules:** under 30 seconds (what happened and what is needed); no more than 2 calls per day across all bots combined; no calls between 10 PM and 8 AM Central; if the user does not answer, message them in chat; never put the phone number in the repo, PRs, shared files, or messages between bots; use the verified number already saved for calls.
+- **Details:** `docs/PHONE_CALLS.md`. Locked in `LOCKED_RULES.yaml` (`phone_calls`). Settings in `shared_config.yaml` (`phone_calls`).
+
 ## 2026-12-21 — EarlySignal: Microsoft Fabric / OneLake high-priority keyword signal (Sai via LinkedIn)
 - **Ask:** track Microsoft Fabric / OneLake engineering openings across H-1B sponsor companies.
 - **Change:** `filters.yaml` block `high_priority_keyword_signals` (patterns `microsoft fabric`, `ms fabric`, `onelake`/`one lake`/`one-lake`, case-insensitive, word boundaries). `poller.py` and `alert_ingest.py` boost an already-passing lead to `priority: high` and tag `signals: ["fabric_signal"]`. Plain "fabric" (clothing, Azure Service Fabric) does not match. Hard filters unchanged; no schedule change.

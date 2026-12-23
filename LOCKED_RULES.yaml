@@ -53,3 +53,35 @@ filter_relaxations_2026_12_18:
 volume_target: "50-150 targeted apps/day"
 latency_priority: true
 notion_tracking: true
+
+# 2026-12-23 — phone calls to the user. Applies to any bot or agent that can place phone calls.
+phone_calls:
+  locked: true
+  applies_to: "any bot or agent that can place phone calls"
+  docs: "docs/PHONE_CALLS.md"
+  never_store_number: true
+  number_reference: "the user's verified mobile number"
+  notes: "Never put the phone number in the repo, PRs, shared files, or messages between bots. Use the verified number already saved for calls."
+  caller_id:
+    verify_only_when_user_asks: true
+    lasts_days: 45
+    notes: "Check whether a caller ID is already saved. Verification texts a code to the user's verified mobile number; the user replies with the code in chat. Tell the user once: people called see this number, callbacks reach their phone, it is used only for these calls, it can be removed anytime, and it lasts 45 days before re-verification."
+  outbound_to_user:
+    prefer_temporary_number: true
+    notes: "On 2026-12-23 a test call from the user's own verified number reached a password-then-pound prompt and the phone never rang. A retry from a temporary number rang and the user heard the message. Prefer a temporary number for calls to the user unless the own-number path is later shown to ring."
+  unattended_routine_test:
+    scheduled: true
+    result_known: false
+    notes: "A one-time scheduled routine was set up on 2026-12-23 to test whether a routine can place a call without the user approving it and whether the routine run has a phone tool. Result was not yet known when this rule was written. Do not treat the test as passed until a later update records the outcome. If a routine cannot place the call, say so in chat."
+  terms_and_approval_cards: "Show any phone-call terms or approval cards to the user in chat for them to accept."
+  may_call_only_for:
+    - "a recruiter or employer asks for an interview, or asks for a reply within 24 hours"
+    - "the user gets an offer, or a deadline is less than 24 hours away"
+    - "the bot is blocked and needs the user's decision"
+  max_duration_seconds: 30
+  max_calls_per_day_all_bots: 2
+  quiet_hours:
+    timezone: "America/Chicago"
+    no_calls_from: "22:00"
+    no_calls_until: "08:00"
+  if_no_answer: "message the user in chat instead"

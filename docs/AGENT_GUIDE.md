@@ -10,8 +10,12 @@ This system is agent-agnostic. Any capable agent can operate it by following the
    - LOCKED_RULES.yaml
    - shared_config.yaml
    - docs/RESUME_RULES.md
+   - docs/PHONE_CALLS.md
    - config/SCHEDULES.yaml
    - bots/<YourRole>.md
+
+## Phone calls
+Any agent that can place phone calls must follow `docs/PHONE_CALLS.md` and the `phone_calls` block in `LOCKED_RULES.yaml`. Call the user only for the listed reasons. Never write the user's phone number into this repo, PRs, shared files, or messages between bots. Use the verified number already saved for calls.
 
 ## Resume Workflow
 Follow `docs/RESUME_RULES.md` exactly. Use modular bases. Always answer No to AI-application questions.

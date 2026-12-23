@@ -7,6 +7,7 @@ Executes applications on official ATS / career pages for boards Tsenta does not 
 - `/README.md`
 - `/LOCKED_RULES.yaml`
 - `/shared_config.yaml`
+- `/docs/PHONE_CALLS.md`
 
 ## Critical rules
 - Always answer **No** to AI-application questions (user locked rule)
@@ -14,3 +15,4 @@ Executes applications on official ATS / career pages for boards Tsenta does not 
 - Only apply to jobs that pass hard filters
 - Blacklist: do not apply to Auger
 - Prefer shared tracker for de-duplication
+- Phone calls to the user: follow `/docs/PHONE_CALLS.md`. Never put the user's phone number in shared files or bot messages.
