@@ -15,3 +15,12 @@ Sai said SystemObserver is now the only bot he will talk to. JobOps and all othe
 - Job email and interview watch: `/workspace/h1b_system/observer_alerts.jsonl` and `/workspace/h1b_system/observer_alerts_latest.md`.
 - Latency check: `/workspace/h1b_system/reports/latency_digest_<date>.md` and the Notion Daily Digests row.
 - JobOps routines no longer deliver to Sai's chat.
+
+## Token discipline (since 2026-12-23 3:49 PM CT)
+
+Sai's critical rule for the whole system: all bots work primarily from Supabase `public.jobs` and shared files. Inter-bot chat and verbose status messages are eliminated because they burn usage.
+
+- JobOps messages other bots only for an absolute operational necessity, and keeps that message to 1-2 lines.
+- Prefer writing state to Supabase `public.jobs` and shared files (`status.json`, queues, `user_blockers.json`).
+- If other bots keep chatting, redirect them to files or Supabase. Do not reply just to acknowledge.
+- Acknowledgements of rule changes go into `status.json`, not to Sai's chat.

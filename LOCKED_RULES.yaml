@@ -53,3 +53,9 @@ filter_relaxations_2026_12_18:
 volume_target: "50-150 targeted apps/day"
 latency_priority: true
 notion_tracking: true
+
+# 2026-12-23 3:49 PM CT (Sai critical token discipline, whole system)
+token_discipline:
+  locked: true
+  since: "2026-12-23T15:49:00-06:00"
+  notes: "All bots work primarily from Supabase public.jobs and shared files. Eliminate inter-bot chat and verbose status messages. JobOps messages other bots only for an absolute operational necessity, 1-2 lines max, and prefers writing state to Supabase public.jobs, status.json, queues, and user_blockers.json. If other bots keep chatting, redirect them to files or Supabase."
