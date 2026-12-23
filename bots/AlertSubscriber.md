@@ -14,4 +14,4 @@ Subscribe the jobs Gmail (value of `jobs_gmail` in `shared_config.yaml`) to usab
 - Parsed leads to intake/alert_leads.jsonl
 
 ## Rules
-- Phone calls to the user: follow `/docs/PHONE_CALLS.md`. Never put the user's phone number in shared files or bot messages.
+- Phone calls to the user: follow `/docs/PHONE_CALLS.md`. Place a call with `python3 scripts/place_call.py`. Never put the user's phone number in shared files or bot messages.

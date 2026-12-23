@@ -5,6 +5,7 @@ secrets/
 *.key
 
 # Runtime state and high-churn files
+runtime/
 *.jsonl
 *.log
 *.lock
@@ -17,6 +18,10 @@ poller.log
 
 # Personal resume PDFs (keep text versions if needed)
 *.pdf
+
+# Python
+__pycache__/
+*.pyc
 
 # OS / editor
 .DS_Store

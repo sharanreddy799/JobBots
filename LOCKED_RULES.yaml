@@ -68,9 +68,10 @@ phone_calls:
     notes: "Check whether a caller ID is already saved. Verification texts a code to the user's verified mobile number; the user replies with the code in chat. Tell the user once: people called see this number, callbacks reach their phone, it is used only for these calls, it can be removed anytime, and it lasts 45 days before re-verification."
   outbound_to_user:
     prefer_temporary_number: true
-    interactive_chat_only: true
-    scheduled_routines_can_place_calls: false
-    notes: "On 2026-12-23 a test call from the user's own verified number hit a password prompt and did not ring. A retry from a temporary number rang and the user heard the message. Prefer a temporary number for calls to the user. Scheduled routine runs cannot place phone calls, so calls to the user can only be placed from an interactive chat session."
+    interactive_chat_only: false
+    scheduled_routines_can_place_calls: true
+    cli: "scripts/place_call.py"
+    notes: "On 2026-12-23 a test call from the user's own verified number hit a password prompt and did not ring. A retry from a temporary number rang and the user heard the message. Prefer a temporary number for calls to the user. Grok Bot scheduled routine runs have no built-in phone-call tool. Any bot that can run a shell command may place a call with scripts/place_call.py, which enforces the locked call rules before dialing."
   unattended_routine_test:
     ran_at: "2026-12-23 1:51 PM Central"
     placed_call: false
@@ -89,3 +90,9 @@ phone_calls:
     no_calls_from: "22:00"
     no_calls_until: "08:00"
   if_no_answer: "message the user in chat instead"
+  cli:
+    path: "scripts/place_call.py"
+    docs: "docs/PHONE_CALLS.md"
+    dry_run_flag: "--dry-run"
+    destination_env: "USER_PHONE_NUMBER"
+    notes: "Never hardcode, commit, or log the destination number. Live calls need Asterisk ARI, espeak-ng, and a SIP trunk or telephony provider account."

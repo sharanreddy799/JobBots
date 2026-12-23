@@ -2,6 +2,13 @@
 
 Living log of durable rules, architectural decisions, and chat context for current and future agents. Keep this file updated and committed whenever an important operational decision is made.
 
+## 2026-12-23 — Shared CLI calling tool for bots without a built-in phone tool
+- **Ask:** Create a tool-call CLI using open-source calling mechanisms so any job-search bot can place a short phone call to the user, including scheduled routine runs that have no built-in phone-call tool.
+- **Change:** Added `scripts/place_call.py`. A bot passes `--bot`, `--reason`, and `--message`. The tool enforces allowed reasons, the 30-second message budget, the shared 2-call America/Chicago daily cap, and quiet hours (10 PM–8 AM America/Chicago) before dialing. `--dry-run` checks rules without dialing. If the call is not answered, the tool exits with `no_answer` so the bot messages the user in chat.
+- **Stack:** Asterisk ARI originates the SIP call; espeak-ng speaks the message locally. Reaching a mobile phone still needs a SIP trunk or telephony provider account, which is not open source and may cost money.
+- **Secrets:** Destination number and SIP/ARI credentials come only from environment variables (`USER_PHONE_NUMBER`, `ASTERISK_ARI_URL`, `ASTERISK_ARI_USERNAME`, `ASTERISK_ARI_PASSWORD`, `SIP_TRUNK_ENDPOINT`). Never hardcode, commit, or log a phone number.
+- **Details:** `docs/PHONE_CALLS.md`. Example Asterisk snippets: `config/asterisk/`. Tests: `tests/test_place_call.py`.
+
 ## 2026-12-23 — Phone calls to the user (setup + call rules)
 - **Ask:** Document how a Grok Bot agent sets up phone calls to the user, and the rules for when any bot may call. Same rules for every bot or agent that can place calls. Do not put the user's phone number in the repo, PRs, or bot-to-bot messages.
 - **Setup (2026-12-23):** Check for a saved caller ID. Verify the user's own mobile as caller ID only when the user asks directly (code texted to the user's verified mobile number; user replies with the code in chat). Tell the user once what caller ID does (shown to people called, callbacks reach their phone, used only for these calls, removable anytime, lasts 45 days). Place a short test call. Show any phone-call terms or approval cards in chat for the user to accept.

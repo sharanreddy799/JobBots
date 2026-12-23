@@ -72,8 +72,10 @@ phone_calls:
   number_reference: "the user's verified mobile number"
   never_store_number: true
   prefer_temporary_number_for_calls_to_user: true
-  calls_only_from_interactive_chat: true
-  scheduled_routines_can_place_calls: false
+  calls_only_from_interactive_chat: false
+  scheduled_routines_can_place_calls: true
+  cli: scripts/place_call.py
+  call_log: runtime/phone_call_log.jsonl
   max_duration_seconds: 30
   max_calls_per_day_all_bots: 2
   quiet_hours_timezone: America/Chicago

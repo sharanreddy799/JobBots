@@ -1,0 +1,12 @@
+; Example dialplan for JobBots outbound user calls.
+; Include this context from /etc/asterisk/extensions.conf:
+;   #include extensions_jobbots.conf
+;
+; place_call.py originates into context jobbots-outbound and sets
+; channel variable JOBBOTS_SOUND to the generated prompt.
+
+[jobbots-outbound]
+exten => s,1,NoOp(JobBots outbound call)
+ same => n,Answer()
+ same => n,Playback(${JOBBOTS_SOUND})
+ same => n,Hangup()

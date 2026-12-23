@@ -15,4 +15,4 @@ Executes applications on official ATS / career pages for boards Tsenta does not 
 - Only apply to jobs that pass hard filters
 - Blacklist: do not apply to Auger
 - Prefer shared tracker for de-duplication
-- Phone calls to the user: follow `/docs/PHONE_CALLS.md`. Never put the user's phone number in shared files or bot messages.
+- Phone calls to the user: follow `/docs/PHONE_CALLS.md`. Place a call with `python3 scripts/place_call.py`. Never put the user's phone number in shared files or bot messages.

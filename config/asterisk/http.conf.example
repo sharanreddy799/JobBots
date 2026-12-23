@@ -1,0 +1,8 @@
+; Example Asterisk HTTP/ARI listener for JobBots place_call.py
+; Copy the needed lines into /etc/asterisk/http.conf and restart Asterisk.
+; Bind to localhost unless the bot and Asterisk are on different hosts.
+
+[general]
+enabled = yes
+bindaddr = 127.0.0.1
+bindport = 8088
