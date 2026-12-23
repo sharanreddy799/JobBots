@@ -68,11 +68,15 @@ phone_calls:
     notes: "Check whether a caller ID is already saved. Verification texts a code to the user's verified mobile number; the user replies with the code in chat. Tell the user once: people called see this number, callbacks reach their phone, it is used only for these calls, it can be removed anytime, and it lasts 45 days before re-verification."
   outbound_to_user:
     prefer_temporary_number: true
-    notes: "On 2026-12-23 a test call from the user's own verified number reached a password-then-pound prompt and the phone never rang. A retry from a temporary number rang and the user heard the message. Prefer a temporary number for calls to the user unless the own-number path is later shown to ring."
+    interactive_chat_only: true
+    scheduled_routines_can_place_calls: false
+    notes: "On 2026-12-23 a test call from the user's own verified number hit a password prompt and did not ring. A retry from a temporary number rang and the user heard the message. Prefer a temporary number for calls to the user. Scheduled routine runs cannot place phone calls, so calls to the user can only be placed from an interactive chat session."
   unattended_routine_test:
-    scheduled: true
-    result_known: false
-    notes: "A one-time scheduled routine was set up on 2026-12-23 to test whether a routine can place a call without the user approving it and whether the routine run has a phone tool. Result was not yet known when this rule was written. Do not treat the test as passed until a later update records the outcome. If a routine cannot place the call, say so in chat."
+    ran_at: "2026-12-23 1:51 PM Central"
+    placed_call: false
+    result_known: true
+    routine_deleted_after_test: true
+    notes: "The unattended routine test ran at 1:51 PM Central on 2026-12-23. It did not place a call because the scheduled routine run has no phone-call tool. The one-time test routine was then deleted. Scheduled routine runs cannot place phone calls."
   terms_and_approval_cards: "Show any phone-call terms or approval cards to the user in chat for them to accept."
   may_call_only_for:
     - "a recruiter or employer asks for an interview, or asks for a reply within 24 hours"

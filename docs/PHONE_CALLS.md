@@ -1,6 +1,6 @@
 # Phone Calls to the User
 
-**Status:** Setup recorded on 2026-12-23. These rules apply to any bot or agent that can place phone calls (Grok Bot and any other bot or agent with a phone tool).
+**Status:** Setup recorded on 2026-12-23. Unattended routine test recorded the same day at 1:51 PM Central. These rules apply to any bot or agent that can place phone calls (Grok Bot and any other bot or agent with a phone tool).
 
 Canonical rules also live in [`LOCKED_RULES.yaml`](../LOCKED_RULES.yaml) (`phone_calls`). Operational settings: [`shared_config.yaml`](../shared_config.yaml) (`phone_calls`). Decision log: [`CONTEXT.md`](../CONTEXT.md).
 
@@ -26,7 +26,7 @@ A Grok Bot agent (or any agent with the same phone tools) sets up calls as follo
    - A retry from a temporary number rang. The user answered and confirmed they heard the message.
    - **Prefer a temporary number for calls to the user** unless the own-number path is later shown to ring.
 
-4. **Test an unattended call from a scheduled one-time routine.** The purpose is to learn whether a routine can place a call without the user approving it, and whether the routine run has a phone tool. If it cannot, say so in chat. This unattended test was scheduled on 2026-12-23. Its result was not yet known when this doc was written. Do not treat it as passed until a later update records the outcome.
+4. **Test an unattended call from a scheduled one-time routine.** The purpose was to learn whether a routine can place a call without the user approving it, and whether the routine run has a phone tool. The test ran at 1:51 PM Central on 2026-12-23. It did not place a call because the scheduled routine run has no phone-call tool. The one-time test routine was then deleted. **Scheduled routine runs cannot place phone calls.** Calls to the user can only be placed from an interactive chat session.
 
 5. **Show any phone-call terms or approval cards to the user in chat** so they can accept them. Do not accept those terms on the user's behalf.
 
@@ -42,6 +42,8 @@ Do not call for routine status, daily digests, ordinary application progress, or
 
 ## Call rules
 
+- Scheduled routine runs cannot place phone calls. Place calls to the user only from an interactive chat session.
+- Prefer a temporary number for calls to the user. On 2026-12-23 a call from the user's own verified number hit a password prompt and did not ring.
 - Keep each call under 30 seconds: say what happened and what is needed.
 - No more than 2 calls per day across all bots combined.
 - No calls between 10 PM and 8 AM Central.
