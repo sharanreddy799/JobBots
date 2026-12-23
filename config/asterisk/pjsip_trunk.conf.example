@@ -1,0 +1,32 @@
+; Example PJSIP trunk skeleton for JobBots.
+; Fill host, username, and password on the Asterisk machine only.
+; Never put the user's mobile number in this file or in the repo.
+;
+; After this endpoint is loaded, set:
+;   SIP_TRUNK_ENDPOINT=mytrunk
+;
+; place_call.py dials PJSIP/<destination from USER_PHONE_NUMBER>@mytrunk
+
+[mytrunk]
+type = endpoint
+transport = transport-udp
+context = jobbots-outbound
+disallow = all
+allow = ulaw
+outbound_auth = mytrunk-auth
+aors = mytrunk-aor
+
+[mytrunk-auth]
+type = auth
+auth_type = userpass
+username = trunk-user
+password = replace-me
+
+[mytrunk-aor]
+type = aor
+contact = sip:sip.example-provider.test
+
+[mytrunk-identify]
+type = identify
+endpoint = mytrunk
+match = sip.example-provider.test

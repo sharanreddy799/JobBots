@@ -53,3 +53,46 @@ filter_relaxations_2026_12_18:
 volume_target: "50-150 targeted apps/day"
 latency_priority: true
 notion_tracking: true
+
+# 2026-12-23 — phone calls to the user. Applies to any bot or agent that can place phone calls.
+phone_calls:
+  locked: true
+  applies_to: "any bot or agent that can place phone calls"
+  docs: "docs/PHONE_CALLS.md"
+  never_store_number: true
+  number_reference: "the user's verified mobile number"
+  notes: "Never put the phone number in the repo, PRs, shared files, or messages between bots. Use the verified number already saved for calls."
+  caller_id:
+    verify_only_when_user_asks: true
+    lasts_days: 45
+    notes: "Check whether a caller ID is already saved. Verification texts a code to the user's verified mobile number; the user replies with the code in chat. Tell the user once: people called see this number, callbacks reach their phone, it is used only for these calls, it can be removed anytime, and it lasts 45 days before re-verification."
+  outbound_to_user:
+    prefer_temporary_number: true
+    interactive_chat_only: false
+    scheduled_routines_can_place_calls: true
+    cli: "scripts/place_call.py"
+    notes: "On 2026-12-23 a test call from the user's own verified number hit a password prompt and did not ring. A retry from a temporary number rang and the user heard the message. Prefer a temporary number for calls to the user. Grok Bot scheduled routine runs have no built-in phone-call tool. Any bot that can run a shell command may place a call with scripts/place_call.py, which enforces the locked call rules before dialing."
+  unattended_routine_test:
+    ran_at: "2026-12-23 1:51 PM Central"
+    placed_call: false
+    result_known: true
+    routine_deleted_after_test: true
+    notes: "The unattended routine test ran at 1:51 PM Central on 2026-12-23. It did not place a call because the scheduled routine run has no phone-call tool. The one-time test routine was then deleted. Scheduled routine runs cannot place phone calls."
+  terms_and_approval_cards: "Show any phone-call terms or approval cards to the user in chat for them to accept."
+  may_call_only_for:
+    - "a recruiter or employer asks for an interview, or asks for a reply within 24 hours"
+    - "the user gets an offer, or a deadline is less than 24 hours away"
+    - "the bot is blocked and needs the user's decision"
+  max_duration_seconds: 30
+  max_calls_per_day_all_bots: 2
+  quiet_hours:
+    timezone: "America/Chicago"
+    no_calls_from: "22:00"
+    no_calls_until: "08:00"
+  if_no_answer: "message the user in chat instead"
+  cli:
+    path: "scripts/place_call.py"
+    docs: "docs/PHONE_CALLS.md"
+    dry_run_flag: "--dry-run"
+    destination_env: "USER_PHONE_NUMBER"
+    notes: "Never hardcode, commit, or log the destination number. Live calls need Asterisk ARI, espeak-ng, and a SIP trunk or telephony provider account."

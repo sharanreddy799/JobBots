@@ -9,6 +9,7 @@ Owns the Tsenta auto-apply lane for supported ATS (Greenhouse and others Tsenta 
 - `/README.md` (especially Onboarding section)
 - `/LOCKED_RULES.yaml`
 - `/shared_config.yaml`
+- `/docs/PHONE_CALLS.md`
 - Safe answers library
 
 ## Critical rules
@@ -17,3 +18,4 @@ Owns the Tsenta auto-apply lane for supported ATS (Greenhouse and others Tsenta 
 - Exclude SAP, Salesforce, Dynamics, senior-only, clearance
 - Use modular resume bases + locked metrics + full ATS keywords
 - Auto-approve clean matches that pass filters
+- Phone calls to the user: follow `/docs/PHONE_CALLS.md`. Place a call with `python3 scripts/place_call.py`. Never put the user's phone number in shared files or bot messages.
