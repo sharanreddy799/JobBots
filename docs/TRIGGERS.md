@@ -125,3 +125,44 @@ Event-driven, no poller. AlertSubscriber routine "Recruiter and Tsenta attention
 The script inserts `public.attention_items` with `needs_sai=true`, `status=open`, `source=gmail_trigger`. Ids are `recruiter-<account>-<message id>` or `tsenta-<account>-<message id>`, so a repeat does not reopen a resolved item. The insert fires the existing `attention_opened` webhook. The routine delivers to no one and does not message Sai. SystemObserver surfaces the item from `attention_items` / `user_blockers.json`. These rows have no linked jobs, so they are not application-resume work.
 
 A setup test row `recruiter-jobs-alertsubscribertest1223` was inserted, fired `attention_opened`, and was later removed. Deleting a row does not fire the webhook, so the mirror was regenerated with `poll_attention_resolutions.py`.
+
+## Updates (2026-12-23 11:30 PM CT — Event-Driven Hardening & Observability)
+
+### 1. Database-side claim/resume bridge (closes direct-claim loophole)
+- Preferred contract: TsentaBot and ApplyEngine call `python3 /workspace/h1b_system/scripts/h1b_db.py claim-resume --owner <tsenta|applyengine>` to atomically claim ready resumes (and `release-resume` if they cannot finish).
+- Safety net in `sync_job_hold_to_attention`:
+  - **Branch C (`held -> claimed`)**: If a bot updates `jobs.status` directly from `held` to `claimed` without calling `claim_attention_resume`, the trigger automatically updates the linked `ready_to_resume` (or stale `claimed`) `attention_items` row to `resume_state='claimed'`, stamps `claimed_by` / `claimed_at`, and logs `claimed_via_jobs_status`.
+  - **Branch D (`claimed -> held`)**: If a job drops back from `claimed` to `held` outside `release_attention_claim`, the trigger releases the active claim and logs `returned_to_held`.
+  - **Branch B (`submitted` / `skipped`)**: Auto-resolves linked `attention_items` when all linked jobs are finished AND logs `completed_submitted` or `completed_skipped`.
+
+### 2. Webhook delivery & resume-outcome observability
+- Additive columns on `public.attention_webhook_events`: `http_status`, `run_uuid`, `error_msg`, `delivery_checked_at`, `outcome`, `outcome_job_fingerprint`, `outcome_job_status`, `outcome_notes`, `outcome_at`.
+- Append-only audit table `public.attention_resume_outcomes` (RLS enabled) recording every claim, release, and final job outcome (`claimed_via_rpc`, `claimed_via_jobs_status`, `released_to_ready`, `reopened_for_sai`, `returned_to_held`, `completed_submitted`, `completed_skipped`).
+- RPC `public.reconcile_webhook_delivery()` (service_role only): reconciles `pg_net` (`net._http_response`) HTTP status codes and Cursor automation `runUuid` values into `attention_webhook_events`, updating `delivery` from `queued` to `delivered` or `failed`. Called automatically on every webhook wake by `poll_attention_resolutions.py` (no poller).
+- View `public.v_attention_webhook_observability` (`security_invoker = true`): joins `attention_webhook_events`, `attention_items`, and `jobs` for one-query end-to-end wake-to-application visibility.
+- CLI: `python3 /workspace/h1b_system/scripts/h1b_db.py webhook-status --limit 20`.
+
+### 3. Historical backfill & `tracker.csv` hold sync
+- All 280 historical `backfill:%` held jobs in `public.jobs` are linked in `public.attention_items` as parked (`status='held'`, `needs_sai=false`, `resume_state='parked'`, `source='backfill_parked'`), including Amazon roles (Amazon stays parked and never marked `needs_sai=true`). Zero unlinked held jobs remain.
+- Because `/workspace/job-tracker/tracker.csv` is a flat file, holds should always be written to `public.jobs` (`status='held'`) so `jobs_10_sync_attention_on_hold` fires directly. For any legacy writer that appends a hold to `tracker.csv`, call `python3 /workspace/h1b_system/scripts/h1b_db.py sync-tracker-holds` immediately on write (one-shot, no polling).
+
+## JOB-75 additions (2026-12-23 11:35 PM CT)
+
+### Notes-only holds
+`jobs_05_promote_notes_hold` (BEFORE INSERT OR UPDATE OF notes, status ON jobs) sets `status='held'` when a job is `new` or `claimed` and the newest note segment (after the last ` | `) starts with held, hold, on hold, hold_sai, pending_submit_review, or needs_sai. It never acts on `backfill:` rows and never re-promotes a job that is leaving `held`, so claims and submits are not reverted. The promoted row then goes through `jobs_10_sync_attention_on_hold`, which creates the attention item.
+
+Because a BEFORE trigger can change `NEW.status` without `status` being named in the UPDATE, `jobs_10_sync_attention_on_hold` and `jobs_20_status_webhook` now fire on AFTER INSERT OR UPDATE (any column). Both functions still act only on real status transitions.
+
+### Historical backfill holds
+The 280 held jobs whose notes start with `backfill:` now have parked attention items `job-hold-backfill-<fp16>` (`status='held'`, `needs_sai=false`, `resume_state='parked'`, `source='backfill_parked'`). They were inserted with `app.skip_attention_webhook=on`, so no webhook fired. They are not claimable and `poll_attention_resolutions.py` leaves them out of `user_blockers.json` and `attention_resume_queue.json`. Every held job now has an attention item.
+
+### Lane contract
+TsentaBot and ApplyEngine must call `python3 /workspace/h1b_system/scripts/h1b_db.py claim-resume --owner <tsenta|applyengine> --limit 5` at the start of every run woken by the webhook, finish each returned item, and record completion by setting `jobs.status` to `submitted`, `skipped`, or `failed`. If they cannot finish, call `h1b_db.py release-resume --attention-id <id> --fingerprint <fp> [--reopen-for-sai]`. Direct REST equivalents: `POST /rest/v1/rpc/claim_attention_resume` with `{p_lane, p_limit, p_stale_minutes}` and `GET /rest/v1/v_attention_ready_to_resume`.
+
+### Lifecycle observability
+- Table `attention_resume_lifecycle`: `first_wake_at`, `cleared_wake_at`, `ready_at`, `claimed_at`, `claimed_by`, `claim_count`, `released_at`, `finished_at`, `finish_status`, `finish_fingerprint`. Stamped by triggers `attention_webhook_events_lifecycle` (wake), `attention_items_30_lifecycle` (ready, claimed, released, completed), and `jobs_30_lifecycle_finish` (submitted, skipped, failed after a claim).
+- View `v_attention_webhook_delivery`: joins `attention_webhook_events` to `net._http_response` and computes `delivery_outcome`, so delivery is visible without calling `reconcile_webhook_delivery()`.
+- View `v_attention_lifecycle`: one row per attention item with wake, delivery, claim, finish timestamps, minute deltas, and `lifecycle_stage`.
+- Both views and the lifecycle table are revoked from anon and authenticated.
+
+Tested 11:28 PM and 11:32 PM CT with temporary rows (notes-only hold, clear, claim-resume, submitted, then failed). Delivery was HTTP 200 and every lifecycle stamp was set. Test rows, events, and outcomes were deleted afterwards.
