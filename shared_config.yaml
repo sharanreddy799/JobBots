@@ -82,3 +82,38 @@ communication_attention:
   row: "kind recruiter_email or tsenta_message; needs_sai true; status open; source gmail_trigger; id recruiter-<acct>-<msgid> or tsenta-<acct>-<msgid>"
   surfacing: "Existing attention_items webhook wakes SystemObserver. Routine delivers to no one."
   no_poller: true
+
+# 2026-12-24 1:51 AM CT (Sai [pt975u]): no backfill of older held jobs; queue processing; go-live -> application latency metrics
+no_backfill_older_held_jobs:
+  since: "2026-12-24T01:51:00-06:00"
+  locked: true
+  rule: "Do not backfill the older held jobs. Leave them as is. The 280 attention_items with source='backfill_parked' (and their backfill held jobs) must not be inserted, updated, deleted, unparked, resumed, or enqueued by any bot. Do not run h1b_db.py backfill or latency.py backfill in a way that rewrites historical held jobs or invents timestamps."
+
+queue_processing:
+  since: "2026-12-24T01:51:00-06:00"
+  rule: "JobOps processes all requests in queue format (durable FIFO), and attention resumes are claimed from an ordered queue. Event-driven only: queues are maintained by DB triggers and drained by explicit claim calls when a bot is woken by a webhook/trigger or an explicit command. No pollers or cron."
+  jobops_requests:
+    table: "public.jobops_request_queue (id bigserial = FIFO order; priority desc, id asc; status queued|claimed|done|failed|cancelled; dedupe_key unique among open rows)"
+    enqueue: "python3 /workspace/h1b_system/scripts/h1b_db.py request-enqueue --text '<request>' [--kind K] [--source S] [--requested-by R] [--priority N] [--dedupe-key K]  (or POST /rest/v1/rpc/enqueue_jobops_request)"
+    claim: "python3 /workspace/h1b_system/scripts/h1b_db.py request-claim [--worker jobops] [--limit 10]  (rpc claim_jobops_requests, FOR UPDATE SKIP LOCKED, reclaims claims older than 60 min)"
+    finish: "python3 /workspace/h1b_system/scripts/h1b_db.py request-finish --id <id> --status done|failed|cancelled|queued [--result '...']"
+    list: "h1b_db.py request-list [--status queued,claimed]"
+    when: "On every JobOps wake (webhook, Gmail trigger, explicit command): enqueue the incoming request(s), then claim and process in queue order until the claimed batch is empty."
+    mirror: "/workspace/h1b_system/queue/jobops_request_queue.json (h1b_db.py queue-mirror)"
+  attention_resumes:
+    table: "public.attention_resume_queue (seq = FIFO position by time the item became ready_to_resume; state queued|claimed|done|removed). Triggers attention_items_40_resume_queue and jobs_40_resume_queue maintain it."
+    view: "GET /rest/v1/v_attention_resume_queue (queued items in claim order, position 1 = next)"
+    claim: "Lanes keep calling h1b_db.py claim-resume --owner <tsenta|applyengine>; claim_attention_resume now takes the next queued items in seq order (SKIP LOCKED, lane filter, stale >30 min recovery). A released claim re-enters at its original seq."
+    preview: "h1b_db.py resume-queue [--owner <lane>]"
+    excludes: "The 280 parked backfill holds (source='backfill_parked' / notes backfill:), amazon-identity-verification, dismissed items."
+    mirror: "/workspace/h1b_system/queue/attention_resume_queue_ordered.json (h1b_db.py queue-mirror)"
+
+application_latency_metrics:
+  since: "2026-12-24T01:51:00-06:00"
+  table: "public.job_latency_metrics (one row per submitted job fingerprint): posted_at, posted_at_precision, detected_at, applied_at, latency_post_to_apply_min, latency_detect_to_apply_min, post_to_apply_status, detect_to_apply_status, recorded_by (trigger|history_seed_readonly)"
+  capture: "Trigger jobs_50_latency_metrics records/recomputes the row when jobs.status becomes submitted (or timestamps change while submitted). applied_at is never overwritten once recorded."
+  precision: "jobs.posted_at_precision (new nullable column; writers set exact|day|date|minute|last_updated|unverified|none). If missing, post->apply is unknown_precision_not_exact unless the row was seeded with precision from tracker.csv/early_matches."
+  rules: "Same as latency_tracking.rules: never invent times; post->apply only when precision=exact and posted_at<=applied_at; ats_updated_at is never posted_at; if posted_at missing record detect->apply only and mark post->apply unknown."
+  views: ["GET /rest/v1/v_job_latency_overall", "GET /rest/v1/v_job_latency_summary (by window last_7d/older and owner)"]
+  shared_file: "/workspace/h1b_system/metrics/application_latency_summary.json (h1b_db.py latency-metrics; run on events, not scheduled)"
+  history: "Existing submitted rows were copied read-only into job_latency_metrics (recorded_by=history_seed_readonly) from stored posted_at/detected_at/applied_at; jobs and held rows were not modified."

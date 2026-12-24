@@ -189,3 +189,13 @@ attention_clear_contract:
     - "A hold written only to tracker.csv, without jobs.status held, does not fire the database trigger."
     - "Held jobs whose notes start with backfill: were not backfilled into attention_items."
   pagination: "PostgREST caps responses at 1000 rows; page or filter server-side."
+
+# 2026-12-24 JOB-76: queues + latency metrics (see docs/TRIGGERS.md)
+job76_queues_and_latency:
+  no_backfill_older_held_jobs: "Sai 2026-12-24 1:51 AM CT: leave the 280 source=backfill_parked attention items and their held jobs as is."
+  tables:
+    jobops_request_queue: "durable FIFO request queue for JobOps; RPCs enqueue_jobops_request, claim_jobops_requests, finish_jobops_request"
+    attention_resume_queue: "ordered ready_to_resume queue; trigger-maintained; claim_attention_resume claims in seq order"
+    job_latency_metrics: "go-live/posting -> submission latency per submitted job; trigger jobs_50_latency_metrics"
+  views: [v_attention_resume_queue, v_job_latency_overall, v_job_latency_summary]
+  jobs_new_column: "posted_at_precision (nullable)"

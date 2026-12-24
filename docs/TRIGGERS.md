@@ -166,3 +166,32 @@ TsentaBot and ApplyEngine must call `python3 /workspace/h1b_system/scripts/h1b_d
 - Both views and the lifecycle table are revoked from anon and authenticated.
 
 Tested 11:28 PM and 11:32 PM CT with temporary rows (notes-only hold, clear, claim-resume, submitted, then failed). Delivery was HTTP 200 and every lifecycle stamp was set. Test rows, events, and outcomes were deleted afterwards.
+
+## JOB-76 additions (2026-12-24 2:00 AM CT): queues and latency metrics
+
+Rule (Sai, 2026-12-24 1:51 AM CT): do not backfill the older held jobs; leave them as is. Nothing below reads or writes the 280 `source='backfill_parked'` attention items.
+
+### JobOps request queue
+- Table `public.jobops_request_queue`: `id` bigserial (FIFO), `priority` (higher first, then id), `status` queued | claimed | done | failed | cancelled, `dedupe_key` (unique among open rows), claim fields, `result`.
+- `enqueue_jobops_request(p_kind, p_request_text, p_source, p_requested_by, p_payload, p_priority, p_dedupe_key)` returns the existing open row when the dedupe key matches.
+- `claim_jobops_requests(p_worker, p_limit, p_stale_minutes)` claims in order with FOR UPDATE SKIP LOCKED and reclaims claims older than `p_stale_minutes` (default 60).
+- `finish_jobops_request(p_id, p_status, p_result)`; `p_status='queued'` requeues.
+- CLI: `h1b_db.py request-enqueue | request-claim | request-finish | request-list | queue-mirror`. Mirror: `/workspace/h1b_system/queue/jobops_request_queue.json`.
+
+### Attention resume queue
+- Table `public.attention_resume_queue`: one row per (attention_id, job_fingerprint), `seq` = FIFO position by the time the item became `ready_to_resume`, `state` queued | claimed | done | removed.
+- Trigger `attention_items_40_resume_queue` (AFTER INSERT OR UPDATE ON attention_items): ready_to_resume enqueues linked held jobs; claimed marks claimed; completed marks done; waiting/blocked/parked/dismissed marks removed. Skips `source='backfill_parked'`.
+- Trigger `jobs_40_resume_queue` (AFTER INSERT OR UPDATE OF status ON jobs): submitted/skipped/failed marks done; held re-enqueues if the attention item is ready (released claims keep their seq); direct held->claimed marks claimed. Skips notes `backfill:%`.
+- `claim_attention_resume(p_lane, p_limit, p_stale_minutes)` keeps its signature and result, but now selects from the queue in `seq` order with FOR UPDATE SKIP LOCKED, filtered by lane, with stale (>30 min) recovery.
+- View `v_attention_resume_queue`: queued items with `position` (1 = next). CLI preview: `h1b_db.py resume-queue [--owner lane]`.
+- Fix applied during testing (`docs/sql/2026-12-24_job76_fix_released_resume_requeue.sql`): a released claim (attention back to ready_to_resume, job back to held) re-enters the queue at its original seq.
+
+### Latency metrics
+- `jobs.posted_at_precision` (nullable text) added; adding it did not rewrite rows.
+- Table `public.job_latency_metrics` (PK job_fingerprint): posted/detected/applied timestamps, precision and its source, `latency_post_to_apply_min`, `latency_detect_to_apply_min`, status fields (`computed`, `unknown_no_posted_at`, `unknown_precision_not_exact`, `unknown_no_applied_at`, `invalid_*`), `recorded_by`.
+- Trigger `jobs_50_latency_metrics` (AFTER INSERT OR UPDATE OF status, applied_at, posted_at, detected_at, posted_at_precision ON jobs) records the row when status is `submitted`. It never invents timestamps and never overwrites a recorded `applied_at`. post->apply only when precision = `exact` and posted_at <= applied_at.
+- Views `v_job_latency_overall` and `v_job_latency_summary` (last_7d/older by owner). CLI: `h1b_db.py latency-metrics` writes `/workspace/h1b_system/metrics/application_latency_summary.json`.
+- History: 3,337 already-submitted rows were copied read-only into the metrics table with precision looked up from tracker.csv / early_matches. jobs rows were not modified.
+- All new tables, views, and functions are revoked from anon/authenticated and granted to service_role only.
+
+Tested with disposable `job76test-*` rows (request FIFO + dedupe + finish/requeue; resume order 2,1,3 by ready time; lane filtering; release and reclaim; latency cases exact / day / no posted_at / posted_at without precision / no applied_at). All test rows were deleted. The 280 backfill_parked attention rows and the 280 backfill held jobs had identical row hashes and updated_at before and after.
