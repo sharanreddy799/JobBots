@@ -115,3 +115,13 @@ Only do this if `notify_attention_webhook` already handles `some_table`. It curr
 1. TsentaBot and ApplyEngine have not been changed to call `claim-resume`. The contract is in `shared_config.yaml`, but those lanes do not call it yet.
 2. A hold written only to `tracker.csv` still bypasses the database trigger.
 3. Older held jobs whose notes start with `backfill:` were not backfilled into `attention_items`. At this check, 280 held jobs had no covering attention item. All 280 have `backfill:` notes, and none were updated on or after 2026-12-22.
+
+## Communication attention path (added 2026-12-23 10:21 PM CT)
+
+Event-driven, no poller. AlertSubscriber routine "Recruiter and Tsenta attention intake" (`recruiter-and-tsenta-attention-intake`) wakes when new mail reaches `saikaram2008@gmail.com`, `saisharank2008@gmail.com`, or `sharanreddy799@gmail.com`, and only if a classifier judges the sender and subject to be a recruiter reply, interview invite, request for more information, or Tsenta message that needs action. The run reads that one message, skips digests, receipts, rejections, codes, and marketing, and otherwise records it with:
+
+`python3 /workspace/h1b_system/intake/record_communication_attention.py --kind recruiter_email|tsenta_message --account <inbox> --message-id <gmail message id> --summary "..."`
+
+The script inserts `public.attention_items` with `needs_sai=true`, `status=open`, `source=gmail_trigger`. Ids are `recruiter-<account>-<message id>` or `tsenta-<account>-<message id>`, so a repeat does not reopen a resolved item. The insert fires the existing `attention_opened` webhook. The routine delivers to no one and does not message Sai. SystemObserver surfaces the item from `attention_items` / `user_blockers.json`. These rows have no linked jobs, so they are not application-resume work.
+
+A setup test row `recruiter-jobs-alertsubscribertest1223` was inserted, fired `attention_opened`, and was later removed. Deleting a row does not fire the webhook, so the mirror was regenerated with `poll_attention_resolutions.py`.

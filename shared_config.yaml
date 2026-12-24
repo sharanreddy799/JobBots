@@ -73,3 +73,12 @@ token_discipline:
   jobops: "Message other bots only for an absolute operational necessity, and keep that message to 1-2 lines. Prefer writing state to Supabase public.jobs and shared files (status.json, queues, user_blockers.json)."
   enforcement: "If a bot keeps chatting, redirect it to files or Supabase. Do not send acknowledgement-only or status replies."
 
+# 2026-12-23 10:21 PM CT: recruiter/Tsenta communication -> attention_items (event-driven, no poller)
+communication_attention:
+  owner: AlertSubscriber
+  routine: "Recruiter and Tsenta attention intake (id: recruiter-and-tsenta-attention-intake)"
+  trigger: "Gmail new-mail on saikaram2008, saisharank2008, sharanreddy799, classifier keeps only recruiter replies, interview invites, info requests, and Tsenta messages needing action"
+  writer: "scripts/record_communication_attention.py (runtime copy: /workspace/h1b_system/intake/record_communication_attention.py)"
+  row: "kind recruiter_email or tsenta_message; needs_sai true; status open; source gmail_trigger; id recruiter-<acct>-<msgid> or tsenta-<acct>-<msgid>"
+  surfacing: "Existing attention_items webhook wakes SystemObserver. Routine delivers to no one."
+  no_poller: true
