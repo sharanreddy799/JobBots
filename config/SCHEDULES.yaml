@@ -23,7 +23,7 @@ jobops:
   weekly_coverage_expansion: "0 8 * * 1"  # Mondays 8:00 AM
 
 linkedin:
-  inbox_check: "49 6-16 * * 1-5"  # hourly weekdays
+  inbox_check: paused  # paused 2026-12-23 ~11:25 PM CT per Sai 11:23 PM CT event-driven directive; was "49 6-16 * * 1-5" hourly weekdays
 
 apply_engine:
   mode: push-driven on handoffs
