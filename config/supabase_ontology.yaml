@@ -154,3 +154,56 @@ attention_items:
       SET status = 'resolved', updated_at = now()
       WHERE id = %(id)s
       RETURNING id, status;
+
+
+# 2026-12-23 8:05 PM CT: clear contract for attention_items (Sai bug report: items he cleared
+# via SystemObserver did not resume the held applications, because no bot polled the table).
+attention_clear_contract:
+  problem: "Clearing an attention item changed only attention_items / user_blockers.json. No applying bot read those changes, so held applications stayed held."
+  clear_by_system_observer: "Set needs_sai=false and leave status='open' (or set any status other than 'dismissed'), and write Sai's answer into summary. SQL only; no chat needed."
+  cleared_when: "(needs_sai = false AND status IN ('open','held')) OR (status = 'resolved' AND a linked jobs row is still status='held')"
+  pollers: "JobOps poller /workspace/h1b_system/scripts/poll_attention_resolutions.py, plus TsentaBot and ApplyEngine on their own runs, read the cleared query and /workspace/h1b_system/attention_resume_queue.json."
+  resume_queue: "/workspace/h1b_system/attention_resume_queue.json lists cleared items whose linked jobs are still held, with job ids, owner, tsenta_app_id when known, and the recorded answer."
+  after_finish: "The lane that finishes the application sets jobs.status to submitted or skipped, then sets attention_items.status='resolved' (needs_sai=false) and moves the user_blockers.json entry to resolved."
+  stale: "If every linked job is already submitted or skipped, the item is stale: mark it resolved instead of reapplying."
+  excluded: "dismissed items, and parked Amazon identity verification (id amazon-identity-verification, status held, low priority). Braintrust braintrust-why-essay stays held until Sai writes the Why Braintrust answer in his own words; the question says DO NOT use AI."
+  new_holds: "Every new hold that needs a decision must be inserted into attention_items (with job_ids), not only written to user_blockers.json or tracker notes."
+  job_id_matching: "attention_items.job_ids may hold a bare requisition id (R262568) while jobs.job_id holds a Workday path (/job/..._R262568). Match jobs.job_id = id OR jobs.job_id LIKE '%_' || id OR jobs.apply_url LIKE '%' || id."
+  pagination: "PostgREST returns at most 1000 rows per request. Page with Range headers or filter server-side (status=eq.held); never assume limit=5000 returns every jobs row."
+  query_patterns:
+    clear_item_sql_only: |
+      UPDATE attention_items
+      SET needs_sai = false,
+          summary = %(answer_summary)s,   -- Sai's answer, written by SystemObserver
+          updated_at = now()
+      WHERE id = %(id)s
+      RETURNING id, needs_sai, status;
+    cleared_items_to_resume: |
+      SELECT id, kind, company, summary, question, job_ids, status, needs_sai, updated_at
+      FROM attention_items
+      WHERE status <> 'dismissed'
+        AND id <> 'amazon-identity-verification'
+        AND ((needs_sai = false AND status IN ('open', 'held')) OR status = 'resolved')
+      ORDER BY updated_at;
+    linked_held_jobs: |
+      SELECT fingerprint, company, title, job_id, status, owner, tsenta_app_id
+      FROM jobs
+      WHERE status = 'held'
+        AND EXISTS (
+          SELECT 1 FROM unnest(%(job_ids)s::text[]) AS w(id)
+          WHERE jobs.job_id = w.id OR jobs.job_id LIKE '%\_' || w.id OR jobs.apply_url LIKE '%' || w.id
+        );
+    mark_resolved_after_finish: |
+      UPDATE attention_items
+      SET status = 'resolved', needs_sai = false, updated_at = now()
+      WHERE id = %(id)s
+      RETURNING id, status;
+    held_jobs_without_attention_item: |
+      SELECT j.fingerprint, j.company, j.title, j.job_id, j.owner, j.updated_at
+      FROM jobs j
+      WHERE j.status = 'held'
+        AND j.updated_at >= now() - interval '3 days'
+        AND NOT EXISTS (
+          SELECT 1 FROM attention_items a, unnest(a.job_ids) AS w(id)
+          WHERE j.job_id = w.id OR j.job_id LIKE '%\_' || w.id OR j.apply_url LIKE '%' || w.id
+        );
