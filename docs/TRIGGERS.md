@@ -1,0 +1,117 @@
+# Database triggers for attention and job holds
+
+Updated 2026-12-23 9:55 PM CT. Source of truth for the live trigger behavior is Supabase project `kbfncgvdhlehlqdjirif` (Outreach Project). This doc is the guide for bots and future agents.
+
+Do not create periodic poller routines, crons, or daemons. Sai's rule since 2026-12-23 8:10 PM CT: only trigger-based wakeups. The JobOps routine "Attention items resume poller" stays paused.
+
+SystemObserver is the only user-facing bot. Triggers and the webhook routine must not message Sai.
+
+## What exists now
+
+Four triggers, all enabled:
+
+| Trigger | Table | Timing | Function | Purpose |
+|---|---|---|---|---|
+| `attention_items_10_enforce_contract` | `attention_items` | BEFORE INSERT OR UPDATE | `attention_items_enforce_contract` | Computes `resume_state`, stamps `updated_at` and `answered_at`, fills `job_fingerprints`, and marks prompts that need Sai's own words. |
+| `attention_items_webhook` | `attention_items` | AFTER INSERT OR UPDATE | `notify_attention_webhook` | Wakes the webhook routine when an item opens or is cleared. |
+| `jobs_10_sync_attention_on_hold` | `jobs` | AFTER INSERT OR UPDATE OF status | `sync_job_hold_to_attention` | When a job enters `held`, creates or links an `attention_items` row. When linked jobs are all `submitted` or `skipped`, resolves the item. |
+| `jobs_20_status_webhook` | `jobs` | AFTER INSERT OR UPDATE OF status | `notify_attention_webhook` | Wakes the webhook routine only when a job enters or leaves `held`. |
+
+Supporting objects:
+
+- View `v_attention_ready_to_resume`: items a lane may resume.
+- `claim_attention_resume(p_lane, p_limit, p_stale_minutes)`: claims ready items with `FOR UPDATE SKIP LOCKED`. Claims older than 30 minutes can be taken again.
+- `release_attention_claim(...)`: releases a claim, optionally reopening the item for Sai.
+- `attention_job_matches(...)` and `attention_resolve_fingerprints(...)`: link attention items to jobs by fingerprint, job id, or apply URL.
+- Table `attention_webhook_events`: one row per webhook attempt (`source_table`, `event`, `row_id`, `old_status`, `new_status`, `request_id`, `delivery`).
+- CLI: `python3 /workspace/h1b_system/scripts/h1b_db.py resume-ready|claim-resume|release-resume`.
+
+The webhook target is the routine "Attention webhook resume" (`attention-webhook-resume`). It runs `/workspace/h1b_system/scripts/poll_attention_resolutions.py`, which rewrites `/workspace/h1b_system/user_blockers.json` from `attention_items` and writes `/workspace/h1b_system/attention_resume_queue.json`. It queues resume work. It does not submit applications.
+
+The bearer secret is stored in Supabase Vault under the name `attention_webhook_bearer`. Never print it, copy it into docs, or commit it.
+
+## How they work
+
+### Contract trigger
+
+`attention_items_enforce_contract` runs before the row is saved, so later triggers see the computed `resume_state`.
+
+`resume_state` is one of: `waiting_on_sai`, `ready_to_resume`, `blocked_no_answer`, `claimed`, `completed`, `parked`, `dismissed`.
+
+- `status = dismissed` becomes `dismissed`.
+- `amazon-identity-verification` stays `parked`.
+- `needs_sai = true` becomes `waiting_on_sai`.
+- `status = resolved` with no linked job still `held` becomes `completed`.
+- A cleared item with no usable `answer_text` becomes `blocked_no_answer` and is not resumed.
+- A cleared item with a usable answer becomes `ready_to_resume`, unless it is already `claimed`.
+- If `requires_human_words` is true (Braintrust, or a prompt that says "DO NOT use AI" or "own words"), the answer is usable only when `answer_text` is non-empty and `answered_by` is `Sai`.
+
+### Hold capture
+
+`sync_job_hold_to_attention` runs when a job is inserted as `held`, or updated into `held`.
+
+- Rows whose `notes` start with `backfill:` are ignored, so historical imports do not open new attention items.
+- If an open, held, or dismissed attention item already covers the job, the trigger only adds the fingerprint and job id.
+- Otherwise it upserts `id = 'job-hold-' || left(fingerprint, 16)` with `needs_sai = true`, `status = open`, `source = jobs_trigger`. A resolved item with that id is reopened.
+- It sets `app.skip_job_webhook_for_fp` so the jobs webhook does not also send `job_held` for the same fingerprint. The attention insert sends `attention_opened` instead.
+- When a job changes to `submitted` or `skipped`, matching open or held attention items are resolved if every linked job is finished. Amazon identity verification is excluded.
+
+A hold written only to `tracker.csv`, without `jobs.status = 'held'`, does not fire this trigger. Postgres cannot see that file.
+
+### Webhook trigger
+
+`notify_attention_webhook` posts with `pg_net` (`net.http_post`) and records the attempt in `attention_webhook_events`.
+
+On `attention_items`:
+
+- `attention_opened`: insert with `needs_sai = true` and `status = open`, or an update that turns `needs_sai` on while status is `open`.
+- `attention_cleared`: `needs_sai` becomes false, status becomes `resolved`, `resume_state` becomes `ready_to_resume`, or `answer_text` is set while `needs_sai` is false.
+- Parked Amazon and dismissed rows do not fire.
+- `app.skip_attention_webhook = on` suppresses the call for that transaction.
+
+On `jobs`:
+
+- `job_held`: insert with status `held`, or an update into `held`.
+- `job_left_hold`: an update out of `held`.
+- Other status changes, including `new` to `claimed`, do not fire.
+- `backfill:` notes do not fire.
+
+If the Vault secret is missing, the event is logged as `skipped_missing_secret` and no HTTP call is made.
+
+## How to add a new trigger
+
+1. Decide the event in data, not in a schedule. Name the table, the columns, and the exact transition.
+2. Write a trigger function that returns quickly, ignores irrelevant changes, and does not submit applications or message anyone.
+3. If the event should wake a bot, reuse `notify_attention_webhook` only when the payload shape already fits. Otherwise add a narrow function that posts the same way: read `attention_webhook_bearer` from Vault, call `net.http_post`, and insert a row into `attention_webhook_events`.
+4. Attach it as `AFTER INSERT OR UPDATE OF <columns>` for status-like fields, or `BEFORE INSERT OR UPDATE` when the function must rewrite the row.
+5. Make it idempotent. Use a deterministic id, `ON CONFLICT`, and a guard so the same transition does not enqueue twice.
+6. Test with a temporary row, confirm `attention_webhook_events.delivery = 'queued'` and HTTP 200, then delete the test row.
+7. Record the trigger here and in `config/supabase_ontology.yaml`, and commit to `sharanreddy799/JobBots` on the current monthly branch (`month-2026-12`).
+
+Example shape, not a live migration:
+
+```sql
+CREATE TRIGGER example_status_webhook
+AFTER INSERT OR UPDATE OF status ON public.some_table
+FOR EACH ROW
+EXECUTE FUNCTION public.notify_attention_webhook();
+```
+
+Only do this if `notify_attention_webhook` already handles `some_table`. It currently handles only `attention_items` and `jobs`.
+
+## Patterns for future triggers
+
+- **Status transition, not every update.** Compare `OLD.status` and `NEW.status`, and fire only for the transitions that matter. The jobs webhook ignores `new` <-> `claimed` churn for this reason.
+- **Capture the hold in the database.** If a lane holds an application, set `jobs.status = 'held'`. Do not leave the hold only in `tracker.csv`, `claims.jsonl`, or notes.
+- **One event per real change.** If one trigger already creates the attention row, suppress the duplicate webhook, as `app.skip_job_webhook_for_fp` does.
+- **Skip historical imports.** Ignore rows marked `backfill:` unless a deliberate backfill is requested.
+- **Structured answers.** Put the answer in `answer_text`, with `answered_by` and `answer_source`. Do not rely on free text in `summary`.
+- **Claim before acting.** Lanes should read `v_attention_ready_to_resume` and claim with `claim_attention_resume` at the start of their own run. Do not add a poller to make them notice.
+- **Keep secrets in Vault.** Reference the secret by name only.
+- **Log delivery.** Every webhook attempt should land in `attention_webhook_events` so a missed wake can be checked without a poller.
+
+## Known gaps as of 2026-12-23 9:55 PM CT
+
+1. TsentaBot and ApplyEngine have not been changed to call `claim-resume`. The contract is in `shared_config.yaml`, but those lanes do not call it yet.
+2. A hold written only to `tracker.csv` still bypasses the database trigger.
+3. Older held jobs whose notes start with `backfill:` were not backfilled into `attention_items`. At this check, 280 held jobs had no covering attention item. All 280 have `backfill:` notes, and none were updated on or after 2026-12-22.
