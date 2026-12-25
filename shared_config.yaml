@@ -117,3 +117,34 @@ application_latency_metrics:
   views: ["GET /rest/v1/v_job_latency_overall", "GET /rest/v1/v_job_latency_summary (by window last_7d/older and owner)"]
   shared_file: "/workspace/h1b_system/metrics/application_latency_summary.json (h1b_db.py latency-metrics; run on events, not scheduled)"
   history: "Existing submitted rows were copied read-only into job_latency_metrics (recorded_by=history_seed_readonly) from stored posted_at/detected_at/applied_at; jobs and held rows were not modified."
+
+# 2026-12-24 8:51 PM CT: new-job lead webhook (event-driven, no pollers). See docs/TRIGGERS.md.
+new_job_lead_webhook:
+  trigger: "jobs_25_new_lead_webhook (AFTER INSERT OR UPDATE OF status ON public.jobs) -> public.notify_new_job_webhook()"
+  fires_when: "status='new' and owner is null, on insert or when status changes into 'new' (claimed->new only if notes contain 'released')"
+  skips: ["notes start with backfill:", "company matches Auger", "notes contain [no-webhook]", "job_new event for same fingerprint within 5 minutes"]
+  routine: "New job lead webhook router"
+  routine_id: "new-job-lead-webhook-router"
+  signature_header: "X-JobBots-Signature: t=<unix_seconds>,v1=<hex hmac sha256>"
+  vault_secret_name: "new_job_webhook_secret"   # name only; never store the value here
+  event_log: "public.attention_webhook_events (event='job_new', row_id=jobs.fingerprint)"
+  router_script: "python3 /workspace/h1b_system/scripts/route_new_job.py --fingerprint <fp> [--dry-run] | --all-unrouted [--dry-run]"
+  lanes:
+    TsentaBot: "de3af4de-cd32-4547-a1b2-c4264932aebb"
+    ApplyEngine: "e6f436e0-56d1-49ca-9f82-8e35d6c84ca9"
+    JobOps: "e54bc9ae-48ae-4251-a1a8-1f04f1d27da6"
+  tracking_row: "public.jobops_request_queue kind='new_job_route', dedupe_key='new_job_route:<fingerprint>'"
+  parallel_path_note: "JobOps also added jobs_25_new_job_webhook -> notify_jobops_new_job() to routine new-job-intake-lane-routing-webhook. Both are enabled, so a new lead sends two webhooks until one is retired."
+
+# 2026-12-24 8:55 PM CT: JobOps new-job intake webhook (Sai approved). Event-driven, no pollers. See docs/TRIGGERS.md.
+jobops_new_job_webhook:
+  trigger: "jobs_25_new_job_webhook (AFTER INSERT OR UPDATE OF status, owner ON public.jobs) -> public.notify_jobops_new_job()"
+  fires_when: "status='new' and owner is null, on insert (job_inserted_new) or when an update returns the row to unowned new (job_returned_new)"
+  skips: ["notes start with backfill:", "notes contain no_wake"]
+  routine: "New job intake + lane routing (webhook)"
+  routine_id: "new-job-intake-lane-routing-webhook"
+  signature_header: "X-JobOps-Signature: t=<unix_seconds>,v1=<hex hmac sha256 of t.body>"
+  vault_secret_name: "jobops_new_job_webhook_secret"   # name only; never store the value here
+  event_log: "public.job_intake_webhook_events (delivery via reconcile_job_intake_webhook_delivery() or view v_job_intake_webhook_delivery)"
+  migration: "/workspace/h1b_system/docs/20261224_jobops_new_job_webhook.sql (repo docs/sql/20261224_jobops_new_job_webhook.sql)"
+  overlap_note: "jobs_25_new_lead_webhook -> new-job-lead-webhook-router is also enabled, so a new unowned job sends two webhooks until one path is retired."

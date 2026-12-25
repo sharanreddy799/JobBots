@@ -27,3 +27,8 @@ linkedin:
 
 apply_engine:
   mode: push-driven on handoffs
+
+# 2026-12-24 8:55 PM CT: new-job intake is event-driven (no schedule, no poller).
+new_job_intake:
+  jobops_new_job_webhook: "trigger jobs_25_new_job_webhook -> routine 'New job intake + lane routing (webhook)' (new-job-intake-lane-routing-webhook), on insert/return of an unowned jobs row with status=new"
+  new_job_lead_webhook: "trigger jobs_25_new_lead_webhook -> routine 'New job lead webhook router' (new-job-lead-webhook-router); parallel path added the same evening, both enabled"

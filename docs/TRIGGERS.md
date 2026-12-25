@@ -195,3 +195,48 @@ Rule (Sai, 2026-12-24 1:51 AM CT): do not backfill the older held jobs; leave th
 - All new tables, views, and functions are revoked from anon/authenticated and granted to service_role only.
 
 Tested with disposable `job76test-*` rows (request FIFO + dedupe + finish/requeue; resume order 2,1,3 by ready time; lane filtering; release and reclaim; latency cases exact / day / no posted_at / posted_at without precision / no applied_at). All test rows were deleted. The 280 backfill_parked attention rows and the 280 backfill held jobs had identical row hashes and updated_at before and after.
+
+## New-job lead webhook (2026-12-24 8:51 PM CT)
+
+Closes the gap where a job inserted with `status='new'` woke nobody.
+
+| Trigger | Table | Timing | Function | Purpose |
+|---|---|---|---|---|
+| `jobs_25_new_lead_webhook` | `jobs` | AFTER INSERT OR UPDATE OF status | `notify_new_job_webhook` | Sends a signed `job_new` webhook when a genuine new, unowned lead lands. |
+
+- Receiver: routine "New job lead webhook router" (`new-job-lead-webhook-router`), muted, no poller. URL `https://api2.cursor.sh/automations/webhook/353a1107-da8b-5600-8a44-c5d3bc051ee9`.
+- Auth: header `X-JobBots-Signature: t=<unix_seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">`. The body is `jsonb::text`, which is exactly what pg_net sends.
+- Signing secret: Supabase Vault name `new_job_webhook_secret`. Never print or commit the value.
+- `public.jobs` key column is `fingerprint`. The payload carries it as `job_fingerprint`.
+- Fires only when `NEW.status='new'` and `NEW.owner IS NULL`, and on UPDATE only when the status changed into `new`. A `claimed -> new` change fires only if the notes contain "released".
+- Skips notes starting with `backfill:`, company matching Auger, and notes containing `[no-webhook]`.
+- Dedupe: skips if a `job_new` event for the same fingerprint was logged in the last 5 minutes.
+- Logs each attempt to `attention_webhook_events` (`source_table='jobs'`, `event='job_new'`, `row_id=<fingerprint>`). `reconcile_webhook_delivery()` fills `http_status`, `run_uuid`, and `delivery`.
+- Migration: `docs/migration_job_new_webhook.sql`.
+- Router script: `python3 /workspace/h1b_system/scripts/route_new_job.py --fingerprint <fp> [--dry-run]` or `--all-unrouted [--dry-run]`. It skips missing rows, non-`new` rows, owned rows, `test-` fingerprints, `backfill:` rows, `[no-webhook]`, Auger, and contract/C2C/1099 roles. Lane: ApplyEngine when notes mention ApplyEngine or ATS_NOT_SUPPORTED, or ats is amazon, email, or on `ats_support.not_supported`; otherwise TsentaBot. Unless `--dry-run`, it writes one tracking row to `jobops_request_queue` (`kind='new_job_route'`, `dedupe_key='new_job_route:<fp>'`) if no open one exists. It does not claim jobs, change jobs rows, or submit.
+- Existing `new` rows (UKG, 4 Amazon) were not backfilled or re-fired.
+
+Parallel path: JobOps separately added `jobs_25_new_job_webhook` -> `notify_jobops_new_job()`, which posts to the JobOps routine "New job intake + lane routing (webhook)" (`new-job-intake-lane-routing-webhook`) and logs to `job_intake_webhook_events`. Both triggers are enabled, so one new lead currently sends two webhooks. Neither was removed here.
+
+Verified 2026-12-24 8:50 PM CT with temporary row `test-job-new-webhook-verify`: HTTP 200, `delivery='delivered'`, runUuid `fc09bf11-0584-4e5e-a45a-e5aff6fee976`. The test row and its event were deleted afterwards.
+
+## JobOps new-job intake webhook (2026-12-24 8:55 PM CT)
+
+Sai approved this path on 2026-12-24 ("Implement the missing new-job trigger + your webhook routine"). It wakes JobOps when a job becomes `status='new'` with no owner, so JobOps can claim it and route it to TsentaBot or ApplyEngine. Event-driven only; no poller.
+
+| Trigger | Table | Timing | Function | Purpose |
+|---|---|---|---|---|
+| `jobs_25_new_job_webhook` | `jobs` | AFTER INSERT OR UPDATE OF status, owner | `notify_jobops_new_job` | Sends a signed webhook to the JobOps new-job intake routine when an unowned job is inserted as `new` or returns to unowned `new`. |
+
+- Receiver: routine "New job intake + lane routing (webhook)" (`new-job-intake-lane-routing-webhook`), enabled, muted (`deliverTo: []`). URL `https://api2.cursor.sh/automations/webhook/1cf088f4-4c7f-59b3-86f3-5e895cd9b955`.
+- Auth: header `X-JobOps-Signature: t=<unix_seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">`. pg_net sends `convert_to(body::text, 'UTF8')`, so the signature covers `v_payload::text`.
+- Signing secret: Supabase Vault name `jobops_new_job_webhook_secret`. Never print or commit the value. If it is missing, the function raises a warning, logs `skipped_missing_secret`, and lets the job write succeed.
+- Fires only when `NEW.status = 'new'` and `NEW.owner IS NULL`, and either the row is inserted (`job_inserted_new`) or an update changed it into that state (`job_returned_new`: old status was not `new`, or old owner was not null).
+- Skips notes starting with `backfill:` and notes containing `no_wake`.
+- Payload: `source`, `event_type`, `op`, `fingerprint`, `job_id`, `company`, `title`, `ats`, `location`, `apply_url`, `status`, `owner`, `notes` (first 500 chars), `detected_at`, `posted_at`, `occurred_at`.
+- Observability table `public.job_intake_webhook_events`: `id`, `event_type`, `fingerprint`, `company`, `title`, `ats`, `status`, `owner`, `net_request_id`, `http_status`, `created_at`, plus `delivery`, `error_msg`, `delivery_checked_at`. RLS on; revoked from anon and authenticated.
+- `reconcile_job_intake_webhook_delivery()` copies pg_net results into that table. View `v_job_intake_webhook_delivery` joins `net._http_response` and shows `delivery_outcome`.
+- Does not change `jobs_20_status_webhook` or `notify_attention_webhook`.
+- Migration: `docs/sql/20261224_jobops_new_job_webhook.sql` (local copy `/workspace/h1b_system/docs/20261224_jobops_new_job_webhook.sql`).
+- Verified 2026-12-24 8:51 PM CT with temporary row `smoke-test-new-job-webhook-20261224` (company Auger, so it is skipped and not routed). pg_net request 48 returned HTTP 200 with runUuid `56a5b17d-28b5-4128-9716-421c418b74b6`. The routine woke and set the row to `skipped` with note "JobOps: blacklisted company Auger; smoke test, not routed". The test row and its event were deleted afterwards. The existing 5 `new` rows (UKG and 4 Amazon) and the 280 parked backfill holds were not touched.
+- Overlap: `jobs_25_new_lead_webhook` (section above) was added separately at about the same time and also fires on new unowned jobs, so one new lead currently sends two webhooks, to two routines. Neither trigger was removed. Which one stays is an open decision.
