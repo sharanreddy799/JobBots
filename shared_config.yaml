@@ -166,3 +166,13 @@ lane_priority_queues:
   lead_uuid_column: "public.jobs.lead_uuid"
   earlysignal_polling_status: "active (resumed 2026-12-25)"
   migration: "docs/sql/20261225_lane_priority_queues_and_lead_uuid.sql"
+
+# 2026-12-25: Shared verified experience and resume-tailoring bank (Sai approved consolidating it)
+resume_bank:
+  path: "resume_experience_bank.yaml"
+  box_path: "/workspace/h1b_system/resume_experience_bank.yaml"
+  purpose: "Single verified source of truth for Sai's locked dates, education, experience bullets, skills, approved metrics, STAR stories, role-family presets, and resume-tailoring rules."
+  readers: ["JobOps", "TsentaBot", "ApplyEngine"]
+  format: "Google XYZ + STAR"
+  auger_nda: "high-level only; no client names; no proprietary details"
+  rule: "JobOps, TsentaBot, ApplyEngine, and every other JobBots bot must read resume_experience_bank.yaml before creating, tailoring, or approving a resume. Use each point's Google XYZ bullet (Accomplished [X] measured by [Y] by doing [Z]) and STAR story. Tailor to the required stack from verified bullets and skills in that bank. Never claim a language or framework Sai has not used. Do not auto-skip solely for stack or level mismatch when Sai passes the JD requirements. Auger NDA: high-level only, no client names, no proprietary internal codenames or confidential business details."
