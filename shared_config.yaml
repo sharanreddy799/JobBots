@@ -148,3 +148,21 @@ jobops_new_job_webhook:
   event_log: "public.job_intake_webhook_events (delivery via reconcile_job_intake_webhook_delivery() or view v_job_intake_webhook_delivery)"
   migration: "/workspace/h1b_system/docs/20261224_jobops_new_job_webhook.sql (repo docs/sql/20261224_jobops_new_job_webhook.sql)"
   overlap_note: "jobs_25_new_lead_webhook -> new-job-lead-webhook-router is also enabled, so a new unowned job sends two webhooks until one path is retired."
+
+# 2026-12-25: Hard filter — no contract roles
+contract_role_exclusion:
+  reject_contract_roles: true
+  exclude_employment_types: [contract, c2c, corp-to-corp, w2-contract, 1099, temporary, staffing-contract]
+  rule: "Reject all contract roles (contract, C2C, corp-to-corp, W2-contract, 1099, temporary, third-party staffing contract roles). Only full-time direct-hire roles are in scope."
+
+# 2026-12-25: Priority queues for TsentaBot & ApplyEngine + lead_uuid tracing + EarlySignal polling resumed
+lane_priority_queues:
+  table: "public.lane_priority_queue"
+  endpoints_table: "public.lane_webhook_endpoints"
+  wake_trigger: "lane_priority_queue_10_wake_lane (AFTER INSERT WHEN status='queued') -> public.notify_lane_queue_webhook()"
+  views: ["public.v_tsenta_priority_queue", "public.v_applyengine_priority_queue", "public.v_lead_trace"]
+  rpcs: ["public.enqueue_lane_job", "public.claim_next_lane_job", "public.finish_lane_job"]
+  new_job_triggers_kept: ["jobs_25_new_job_webhook", "jobs_25_new_lead_webhook"]
+  lead_uuid_column: "public.jobs.lead_uuid"
+  earlysignal_polling_status: "active (resumed 2026-12-25)"
+  migration: "docs/sql/20261225_lane_priority_queues_and_lead_uuid.sql"

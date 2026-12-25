@@ -240,3 +240,21 @@ Sai approved this path on 2026-12-24 ("Implement the missing new-job trigger + y
 - Migration: `docs/sql/20261224_jobops_new_job_webhook.sql` (local copy `/workspace/h1b_system/docs/20261224_jobops_new_job_webhook.sql`).
 - Verified 2026-12-24 8:51 PM CT with temporary row `smoke-test-new-job-webhook-20261224` (company Auger, so it is skipped and not routed). pg_net request 48 returned HTTP 200 with runUuid `56a5b17d-28b5-4128-9716-421c418b74b6`. The routine woke and set the row to `skipped` with note "JobOps: blacklisted company Auger; smoke test, not routed". The test row and its event were deleted afterwards. The existing 5 `new` rows (UKG and 4 Amazon) and the 280 parked backfill holds were not touched.
 - Overlap: `jobs_25_new_lead_webhook` (section above) was added separately at about the same time and also fires on new unowned jobs, so one new lead currently sends two webhooks, to two routines. Neither trigger was removed. Which one stays is an open decision.
+
+## Lane priority queues, lead_uuid tracing & wake trigger (2026-12-25)
+
+Migration: `docs/sql/20261225_lane_priority_queues_and_lead_uuid.sql` (applied as `20261225_lane_priority_queues_and_lead_uuid`).
+
+### Both new-job triggers kept
+- `jobs_25_new_job_webhook` (`notify_jobops_new_job`) — JobOps routing webhook (includes `lead_uuid`).
+- `jobs_25_new_lead_webhook` (`notify_new_job_webhook`) — SystemObserver observability webhook (includes `lead_uuid`).
+
+### Tables & trigger
+- `public.lane_priority_queue`: priority queue for `tsenta` and `applyengine` keyed by `lead_uuid` + `fingerprint`, partial unique index on active `(lane, fingerprint) WHERE status IN ('queued','claimed')`, ordering index `(lane, status, priority DESC, created_at ASC, id ASC)`, nullable `webhook_request_id`.
+- `public.lane_webhook_endpoints`: per-lane webhook target config (`webhook_url`, `vault_secret_name`, `signature_header`, `auth_mode` `hmac|bearer`, `enabled`). Seeded with disabled placeholders for `tsenta` (`tsenta_queue_webhook_secret`) and `applyengine` (`applyengine_queue_webhook_secret`).
+- Trigger `lane_priority_queue_10_wake_lane` (`AFTER INSERT ON public.lane_priority_queue FOR EACH ROW WHEN (NEW.status = 'queued')` -> `notify_lane_queue_webhook()`). Skips if `reason ILIKE '%no_wake%'`; cleanly no-ops if lane endpoint is disabled or secret missing; when enabled, sends `net.http_post` (`event_type: 'lane_job_queued'`) and stores `webhook_request_id`.
+
+### Views, RPCs & CLI
+- Views: `public.v_tsenta_priority_queue`, `public.v_applyengine_priority_queue`, `public.v_lead_trace` (stage timestamps + `detect_to_webhook_sec`, `webhook_to_queue_sec`, `queue_wait_sec`, `claim_to_apply_sec`, `detect_to_apply_min`, `post_to_apply_min`).
+- RPCs: `enqueue_lane_job`, `claim_next_lane_job` (`FOR UPDATE SKIP LOCKED` + stale claim reclaim + claims unowned `new` row on `public.jobs`), `finish_lane_job`.
+- CLI: `h1b_db.py lane-enqueue | lane-claim | lane-finish | lane-queue | lead-trace` (JSON mirrors in `/workspace/h1b_system/queue/{tsenta,applyengine}_priority_queue.json`).

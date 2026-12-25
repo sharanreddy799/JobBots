@@ -32,3 +32,9 @@ apply_engine:
 new_job_intake:
   jobops_new_job_webhook: "trigger jobs_25_new_job_webhook -> routine 'New job intake + lane routing (webhook)' (new-job-intake-lane-routing-webhook), on insert/return of an unowned jobs row with status=new"
   new_job_lead_webhook: "trigger jobs_25_new_lead_webhook -> routine 'New job lead webhook router' (new-job-lead-webhook-router); parallel path added the same evening, both enabled"
+
+# 2026-12-25: EarlySignal polling resumed + lane priority queue wake trigger
+lane_priority_queue_wake:
+  trigger: "lane_priority_queue_10_wake_lane (AFTER INSERT ON public.lane_priority_queue WHEN status='queued') -> notify_lane_queue_webhook()"
+  endpoints_table: "public.lane_webhook_endpoints (tsenta + applyengine; disabled placeholders until lane webhook URLs/secrets are enabled)"
+  earlysignal_polling: "resumed active 2026-12-25 (poller.py --daemon continuous 30s cycle, 07:00-17:00 PT)"
