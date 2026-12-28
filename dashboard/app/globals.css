@@ -272,6 +272,21 @@ a {
   width: 100%;
 }
 
+.volume-legend {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 4px;
+  flex-shrink: 0;
+}
+
+.volume-stat {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
 .mix-body {
   padding: 8px 12px 12px;
   display: grid;

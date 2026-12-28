@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
+import { metricsCacheHeaders, wantsMetricsRefresh } from "@/lib/cache";
 import { fixtureDashboardRows } from "@/lib/fixture";
 import { buildMetricsSnapshot, parseRange } from "@/lib/metrics";
 import type { MetricsQuery } from "@/lib/types";
 import { fetchDashboardRows, supabaseApiKey } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
-
-const NO_STORE = { "Cache-Control": "no-store" };
 
 function queryFromUrl(url: string): MetricsQuery {
   const params = new URL(url).searchParams;
@@ -26,20 +24,24 @@ function queryFromUrl(url: string): MetricsQuery {
 
 export async function GET(request: Request) {
   const query = queryFromUrl(request.url);
+  const refresh = wantsMetricsRefresh(request.url);
 
   if (!supabaseApiKey()) {
     if (process.env.NODE_ENV !== "production") {
       const now = new Date();
       const { jobs, attention } = fixtureDashboardRows(now);
       const snapshot = buildMetricsSnapshot(jobs, attention, now, query);
-      return NextResponse.json({ ...snapshot, source: "fixture" }, { headers: NO_STORE });
+      return NextResponse.json(
+        { ...snapshot, source: "fixture" },
+        { headers: metricsCacheHeaders({ refresh, ok: true }) },
+      );
     }
     return NextResponse.json(
       {
         error: "SUPABASE_API_KEY is missing. Set it in the server environment (Vercel project settings or dashboard/.env.local).",
         code: "missing_key",
       },
-      { status: 503, headers: NO_STORE },
+      { status: 503, headers: metricsCacheHeaders({ refresh, ok: false }) },
     );
   }
 
@@ -47,12 +49,12 @@ export async function GET(request: Request) {
     const now = new Date();
     const { jobs, attention } = await fetchDashboardRows(now, query.range);
     const snapshot = buildMetricsSnapshot(jobs, attention, now, query);
-    return NextResponse.json(snapshot, { headers: NO_STORE });
+    return NextResponse.json(snapshot, { headers: metricsCacheHeaders({ refresh, ok: true }) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load metrics";
     return NextResponse.json(
       { error: message, code: "upstream" },
-      { status: 502, headers: NO_STORE },
+      { status: 502, headers: metricsCacheHeaders({ refresh, ok: false }) },
     );
   }
 }

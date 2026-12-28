@@ -214,7 +214,10 @@ describe("buildMetricsSnapshot", () => {
       submitted: 3,
       skipped: 1,
       failed: 1,
+      traction: 0,
     });
+    expect(snap.applied_in_range).toBe(4);
+    expect(snap.traction_in_range).toBe(0);
     expect(snap.skip_reasons.map((r) => r.reason)).toEqual(["Account Required", "No Sponsorship"]);
     expect(snap.recent_jobs.map((j) => j.company + j.status)).not.toContain("Acmeheld");
     expect(snap.recent_jobs.every((j) => !j.reason.toLowerCase().startsWith("backfill"))).toBe(true);
@@ -483,5 +486,174 @@ describe("post-to-apply latency", () => {
     const fallback = snap.recent_jobs.find((row) => row.latency_source === "detect");
     expect(fallback?.latency_min).toBe(30);
     expect(fallback?.detect_to_apply_min).toBe(30);
+  });
+});
+
+describe("volume traction", () => {
+  it("buckets traction kinds by the PT date of updated_at and totals the selected range", () => {
+    const snap = buildMetricsSnapshot(
+      [
+        job({
+          fingerprint: "applied-today",
+          applied_at: "2026-12-28T18:10:00.000Z",
+          updated_at: "2026-12-28T18:10:00.000Z",
+        }),
+        job({
+          fingerprint: "applied-yesterday",
+          detected_at: "2026-12-27T18:00:00.000Z",
+          applied_at: "2026-12-27T18:20:00.000Z",
+          updated_at: "2026-12-27T18:20:00.000Z",
+        }),
+      ],
+      [
+        attention({
+          id: "recruiter-today",
+          kind: "recruiter_email",
+          status: "resolved",
+          needs_sai: false,
+          updated_at: "2026-12-28T19:00:00.000Z",
+        }),
+        attention({
+          id: "interview-yesterday",
+          kind: "interview",
+          status: "open",
+          updated_at: "2026-12-27T20:00:00.000Z",
+        }),
+        attention({
+          id: "phone-pt-boundary",
+          kind: "phone_screen",
+          status: "open",
+          updated_at: "2026-12-28T07:30:00.000Z",
+        }),
+        attention({
+          id: "assessment-today",
+          kind: "assessment",
+          status: "open",
+          updated_at: "2026-12-28T16:00:00.000Z",
+        }),
+        attention({
+          id: "offer-today",
+          kind: "offer",
+          status: "open",
+          updated_at: "2026-12-28T17:00:00.000Z",
+        }),
+        attention({
+          id: "reminder-today",
+          kind: "interview_reminder",
+          status: "open",
+          updated_at: "2026-12-28T18:00:00.000Z",
+        }),
+        attention({
+          id: "essay-not-traction",
+          kind: "required_essay",
+          updated_at: "2026-12-28T19:10:00.000Z",
+        }),
+      ],
+      NOW,
+    );
+
+    expect(snap.daily.find((day) => day.date === "2026-12-27")).toMatchObject({
+      submitted: 1,
+      traction: 2,
+    });
+    expect(snap.daily.find((day) => day.date === "2026-12-28")).toMatchObject({
+      submitted: 1,
+      traction: 4,
+    });
+    expect(snap.applied_in_range).toBe(2);
+    expect(snap.traction_in_range).toBe(6);
+    expect(snap.attention_items.map((item) => item.id)).toEqual([
+      "interview-yesterday",
+      "phone-pt-boundary",
+      "assessment-today",
+      "offer-today",
+      "reminder-today",
+      "essay-not-traction",
+    ]);
+    expect(snap.kpis.open_attention_count).toBe(6);
+  });
+
+  it("excludes dismissed, backfill_parked, and parked Amazon traction rows", () => {
+    const snap = buildMetricsSnapshot(
+      [],
+      [
+        attention({
+          id: "keep-recruiter",
+          kind: "recruiter_email",
+          status: "resolved",
+          updated_at: "2026-12-28T18:00:00.000Z",
+        }),
+        attention({
+          id: "dismissed-recruiter",
+          kind: "recruiter_email",
+          status: "dismissed",
+          updated_at: "2026-12-28T18:05:00.000Z",
+        }),
+        attention({
+          id: "parked-backfill",
+          kind: "interview",
+          source: "backfill_parked",
+          updated_at: "2026-12-28T18:10:00.000Z",
+        }),
+        attention({
+          id: "amazon-identity-verification",
+          kind: "recruiter_email",
+          company: "Amazon",
+          summary: "Parked identity verification",
+          updated_at: "2026-12-28T18:15:00.000Z",
+        }),
+      ],
+      NOW,
+    );
+
+    expect(snap.daily.find((day) => day.date === "2026-12-28")?.traction).toBe(1);
+    expect(snap.traction_in_range).toBe(1);
+    expect(snap.applied_in_range).toBe(0);
+    expect(snap.attention_items).toHaveLength(0);
+  });
+
+  it("drops traction outside the selected range and sums weekly buckets for all history", () => {
+    const items: AttentionRow[] = [
+      attention({
+        id: "in-7d",
+        kind: "offer",
+        updated_at: "2026-12-26T18:00:00.000Z",
+      }),
+      attention({
+        id: "outside-7d",
+        kind: "offer",
+        updated_at: "2026-12-10T18:00:00.000Z",
+      }),
+    ];
+    const week = buildMetricsSnapshot([], items, NOW, { range: "7d" });
+    expect(week.daily).toHaveLength(7);
+    expect(week.traction_in_range).toBe(1);
+    expect(week.daily.find((day) => day.date === "2026-12-26")?.traction).toBe(1);
+
+    const jobs: JobRow[] = Array.from({ length: 100 }, (_, index) =>
+      job({
+        fingerprint: `old-${index}`,
+        detected_at: `2026-09-${String((index % 28) + 1).padStart(2, "0")}T18:00:00.000Z`,
+        applied_at: `2026-09-${String((index % 28) + 1).padStart(2, "0")}T18:10:00.000Z`,
+        updated_at: `2026-09-${String((index % 28) + 1).padStart(2, "0")}T18:10:00.000Z`,
+      }),
+    );
+    const all = buildMetricsSnapshot(
+      jobs,
+      [
+        attention({
+          id: "old-traction",
+          kind: "interview",
+          updated_at: "2026-09-02T18:00:00.000Z",
+        }),
+      ],
+      NOW,
+      { range: "all" },
+    );
+    expect(all.daily.length).toBeGreaterThan(0);
+    expect(all.daily.every((bucket) => typeof bucket.traction === "number")).toBe(true);
+    expect(all.traction_in_range).toBe(1);
+    expect(all.daily.reduce((sum, bucket) => sum + bucket.traction, 0)).toBe(1);
+    expect(all.applied_in_range).toBe(100);
   });
 });
