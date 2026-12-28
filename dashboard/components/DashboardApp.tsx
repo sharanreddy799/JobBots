@@ -1,43 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DailyVolumeChart } from "@/components/DailyVolumeChart";
-import { LaneLatencyPanel } from "@/components/LaneLatencyPanel";
+import { DetailDrawer, type InspectTarget } from "@/components/DetailDrawer";
+import { EarlySignalRadar } from "@/components/EarlySignalRadar";
+import { MixBars } from "@/components/MixBars";
 import { laneLabel } from "@/lib/metrics";
-import type { MetricsError, MetricsSnapshot, RecentJob } from "@/lib/types";
+import type { MetricsError, MetricsRange, MetricsSnapshot, RecentJob } from "@/lib/types";
 
-type StatusFilter = "all" | "today" | "submitted" | "skipped" | "failed";
-type LaneFilter = "all" | "tsenta" | "applyengine" | "unassigned";
-
-const STATUS_FILTERS: Array<{ id: StatusFilter; label: string }> = [
+const RANGES: MetricsRange[] = ["7d", "14d", "30d", "90d", "all"];
+const STATUSES = [
   { id: "all", label: "All" },
   { id: "today", label: "Today" },
   { id: "submitted", label: "Submitted" },
   { id: "skipped", label: "Skipped" },
-  { id: "failed", label: "Failed / held" },
+  { id: "failed", label: "Failed" },
 ];
-
-const LANE_FILTERS: Array<{ id: LaneFilter; label: string }> = [
+const LANES = [
   { id: "all", label: "All lanes" },
   { id: "tsenta", label: "Tsenta" },
   { id: "applyengine", label: "ApplyEngine" },
   { id: "unassigned", label: "Unassigned" },
 ];
-
 const REFRESH_MS = 60_000;
+const PAGE_SIZE = 12;
 
 function formatLatency(value: number): string {
   if (value < 0) return "—";
-  if (value < 60) return `${value.toFixed(1)} min`;
-  return `${(value / 60).toFixed(1)} hr`;
-}
-
-function matchesSearch(job: RecentJob, query: string): boolean {
-  if (!query) return true;
-  const haystack = [job.company, job.title, job.ats, job.reason, job.location, job.status, job.lane]
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(query);
+  if (value < 60) return `${value.toFixed(1)}m`;
+  return `${(value / 60).toFixed(1)}h`;
 }
 
 export function DashboardApp() {
@@ -45,331 +36,378 @@ export function DashboardApp() {
   const [error, setError] = useState<MetricsError | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [laneFilter, setLaneFilter] = useState<LaneFilter>("all");
+  const [range, setRange] = useState<MetricsRange>("14d");
+  const [status, setStatus] = useState("all");
+  const [lane, setLane] = useState("all");
+  const [ats, setAts] = useState("all");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [tab, setTab] = useState<"applications" | "attention">("applications");
+  const [inspect, setInspect] = useState<InspectTarget | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  const load = useCallback(async (manual = false) => {
-    if (manual) setRefreshing(true);
-    try {
-      const response = await fetch("/api/metrics", { cache: "no-store" });
-      const payload = (await response.json()) as MetricsSnapshot | MetricsError;
-      if (!response.ok || "error" in payload) {
-        const err = payload as MetricsError;
-        setError({
-          error: err.error || "Could not load metrics.",
-          code: err.code || "unknown",
-        });
-        return;
+  const load = useCallback(
+    async (manual = false) => {
+      if (manual) setRefreshing(true);
+      const params = new URLSearchParams({
+        range,
+        page: String(page),
+        pageSize: String(PAGE_SIZE),
+        status,
+        lane,
+        ats,
+        q: query,
+      });
+      try {
+        const response = await fetch(`/api/metrics?${params.toString()}`, { cache: "no-store" });
+        const payload = (await response.json()) as MetricsSnapshot | MetricsError;
+        if (!response.ok || "error" in payload) {
+          const err = payload as MetricsError;
+          setError({
+            error: err.error || "Could not load metrics.",
+            code: err.code || "unknown",
+          });
+          return;
+        }
+        setData(payload);
+        setError(null);
+      } catch {
+        setError({ error: "Network error while loading metrics.", code: "unknown" });
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-      setData(payload);
-      setError(null);
-    } catch {
-      setError({ error: "Network error while loading metrics.", code: "unknown" });
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    },
+    [ats, lane, page, query, range, status],
+  );
 
   useEffect(() => {
     void load();
   }, [load]);
 
   useEffect(() => {
-    if (!autoRefresh) return;
     const id = window.setInterval(() => {
       void load();
     }, REFRESH_MS);
     return () => window.clearInterval(id);
-  }, [autoRefresh, load]);
+  }, [load]);
 
-  const jobs = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return (data?.recent_jobs ?? []).filter((job) => {
-      if (statusFilter === "today" && !job.is_today) return false;
-      if (statusFilter === "submitted" && job.status !== "submitted") return false;
-      if (statusFilter === "skipped" && job.status !== "skipped") return false;
-      if (statusFilter === "failed" && job.status !== "failed" && job.status !== "held") return false;
-      if (laneFilter !== "all" && job.lane !== laneFilter) return false;
-      return matchesSearch(job, needle);
-    });
-  }, [data, laneFilter, query, statusFilter]);
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "/" && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
-  const lanes = data?.lanes ?? [];
-  const latency = data?.latency_buckets ?? [];
+  const jobs = data?.recent_jobs ?? [];
+  const feed = data?.feed ?? { page: 1, page_size: PAGE_SIZE, total: 0, total_pages: 1 };
+  const atsOptions = data?.ats_options ?? [];
+
+  const laneItems = useMemo(
+    () =>
+      (data?.lanes ?? []).map((item) => ({
+        id: item.lane,
+        label: item.label,
+        value: item.submitted + item.skipped + item.failed,
+        detail: `${item.submitted} submitted · ${item.skipped} skipped · ${item.failed} failed · median ${formatLatency(item.median_latency_min)}`,
+      })),
+    [data],
+  );
+  const latencyItems = useMemo(
+    () =>
+      (data?.latency_buckets ?? []).map((item) => ({
+        id: item.id,
+        label: item.label,
+        value: item.count,
+        detail: `${item.count} submissions`,
+      })),
+    [data],
+  );
 
   return (
-    <div className="app-frame">
-      <div className="announce">
-        <div className="shell announce-inner">
-          <span>JobBots operations ledger</span>
-          <span className="announce-muted tabular">
-            {data?.source === "fixture" ? "Preview fixture · Pacific Time" : "Live · Pacific Time"}
-          </span>
+    <div className="cockpit lg:h-dvh lg:overflow-hidden flex flex-col">
+      <header className="header">
+        <div className="brand">
+          <span>JobBots</span>
         </div>
-      </div>
-
-      <header className="topbar">
-        <div className="shell topbar-inner">
-          <div className="flex items-center gap-3">
-            <span className="live-dot" aria-hidden="true" />
-            <span className="wordmark">JobBots</span>
-            <span className="muted text-sm">
-              {data ? "Snapshot current" : loading ? "Loading snapshot" : "Snapshot unavailable"}
-            </span>
-          </div>
-          <div className="topbar-meta">
-            <p className="muted tabular m-0 text-sm">
-              {data ? data.updated_at_pt : "Waiting for the first snapshot"}
-            </p>
-            <button
-              type="button"
-              className="btn-soft"
-              aria-pressed={autoRefresh}
-              onClick={() => setAutoRefresh((value) => !value)}
-            >
-              {autoRefresh ? "Auto 60s on" : "Auto 60s off"}
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => void load(true)}
-              disabled={refreshing}
-            >
-              {refreshing ? "Refreshing" : "Refresh"}
-            </button>
-          </div>
-        </div>
+        <EarlySignalRadar signal={data?.early_signal ?? null} />
+        <span className="header-meta tabular">
+          {data ? data.updated_at_pt : loading ? "Loading" : "Snapshot unavailable"}
+        </span>
+        <select
+          className="search"
+          style={{ width: 84, marginLeft: 0 }}
+          value={range}
+          aria-label="Date range"
+          onChange={(event) => {
+            setRange(event.target.value as MetricsRange);
+            setPage(1);
+          }}
+        >
+          {RANGES.map((item) => (
+            <option key={item} value={item}>
+              {item === "all" ? "All" : item}
+            </option>
+          ))}
+        </select>
+        <input
+          ref={searchRef}
+          className="search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPage(1);
+          }}
+          placeholder="Search  /"
+          aria-label="Search applications"
+        />
+        <button type="button" className="btn-primary" onClick={() => void load(true)} disabled={refreshing}>
+          {refreshing ? "Refreshing" : "Refresh"}
+        </button>
       </header>
 
-      <main className="shell page">
-        <h1 className="hero-title">
-          Application activity. <span className="hero-muted">Counted in Pacific Time.</span>
-        </h1>
-        <p className="hero-lead">
-          Submitted, skipped, and failed roles across the Tsenta and ApplyEngine lanes, with open
-          items that still need a decision.
-        </p>
+      {error ? (
+        <section className="error-banner">
+          <strong>{error.code === "missing_key" ? "Supabase key missing" : "Could not load metrics"}</strong>
+          <p style={{ margin: "6px 0 0" }}>{error.error}</p>
+        </section>
+      ) : null}
 
-        {error ? (
-          <section className="error-panel">
-            <h2 className="section-title">
-              {error.code === "missing_key" ? "Supabase key missing" : "Could not load live metrics"}
-            </h2>
-            <p className="mt-2 text-sm leading-6 muted">{error.error}</p>
-            {error.code === "missing_key" ? (
-              <p className="mt-2 text-sm leading-6 muted">
-                Add SUPABASE_API_KEY to the server environment, then refresh. The key stays on the
-                server and is never sent to the browser.
-              </p>
-            ) : null}
+      {data ? (
+        <>
+          <section className="kpi-strip" aria-label="Key metrics">
+            <Kpi
+              label="Submitted today"
+              value={String(data.kpis.submitted_today)}
+              tip={`${data.today_date_pt} PT · ${data.kpis.submitted_today} submitted`}
+            />
+            <Kpi
+              label="Skipped today"
+              value={String(data.kpis.skipped_today)}
+              tip={`${data.kpis.skipped_today} skipped on ${data.today_date_pt}`}
+            />
+            <Kpi
+              label="Failed today"
+              value={String(data.kpis.failed_today)}
+              tip={`${data.kpis.failed_today} failed on ${data.today_date_pt}`}
+            />
+            <Kpi
+              label="Submitted 7d"
+              value={String(data.kpis.submitted_7d)}
+              tip="Rolling 7 PT days, independent of the selected range"
+            />
+            <Kpi
+              label="Median latency"
+              value={formatLatency(data.kpis.median_latency_min)}
+              tip={`Detect to submit over the ${data.range} window`}
+            />
+            <Kpi
+              label="Attention"
+              value={String(data.kpis.open_attention_count)}
+              tip={`${data.kpis.open_attention_count} open items need a decision`}
+            />
           </section>
-        ) : null}
 
-        {loading && !data ? <p className="mt-8 text-sm muted">Loading live metrics…</p> : null}
-
-        {data ? (
-          <>
-            <section className="kpi-ledger" aria-label="Key metrics">
-              <Kpi
-                label="Submitted today"
-                value={String(data.kpis.submitted_today)}
-                note={data.today_date_pt}
-              />
-              <Kpi label="Skipped today" value={String(data.kpis.skipped_today)} note="PT calendar day" />
-              <Kpi label="Failed today" value={String(data.kpis.failed_today)} note="PT calendar day" />
-              <Kpi label="Submitted 7 days" value={String(data.kpis.submitted_7d)} note="Rolling PT window" />
-              <Kpi
-                label="Median detect to submit"
-                value={formatLatency(data.kpis.median_latency_min)}
-                note="Last 14 PT days"
-              />
-              <Kpi
-                label="Open attention"
-                value={String(data.kpis.open_attention_count)}
-                note="Needs a decision"
-              />
-            </section>
-
-            <section className="section chart-grid">
-              <article className="panel">
-                <div className="section-head">
-                  <h2 className="section-title">14-day daily volume</h2>
-                  <p className="section-copy">Submitted, skipped, and failed by PT day.</p>
+          <div className="workspace">
+            <div className="left-col">
+              <section className="pane chart-pane">
+                <div className="pane-head">
+                  <h2 className="pane-title">Volume · {data.range === "all" ? "All history" : data.range}</h2>
                 </div>
                 <DailyVolumeChart daily={data.daily} />
-              </article>
-              <article className="panel">
-                <div className="section-head">
-                  <h2 className="section-title">Lane and latency</h2>
-                  <p className="section-copy">Throughput by owner, then detect-to-submit spread.</p>
-                </div>
-                <LaneLatencyPanel lanes={lanes} latency={latency} reasons={data.skip_reasons} />
-              </article>
-            </section>
-
-            <section className="section">
-              <div className="section-head">
-                <h2 className="section-title">Open attention items</h2>
-                <p className="section-copy tabular">{data.attention_items.length} open</p>
+              </section>
+              <div className="split">
+                <section className="pane">
+                  <div className="pane-head">
+                    <h2 className="pane-title">Lane mix</h2>
+                  </div>
+                  <MixBars items={laneItems} />
+                </section>
+                <section className="pane">
+                  <div className="pane-head">
+                    <h2 className="pane-title">Latency</h2>
+                  </div>
+                  <MixBars items={latencyItems} />
+                </section>
               </div>
-              {data.attention_items.length ? (
-                <ul className="attention-list">
-                  {data.attention_items.map((item) => (
-                    <li key={item.id} className="attention-item">
-                      <div>
-                        <p className="m-0">{item.title}</p>
-                        <p className="mt-1 mb-0 text-sm leading-6 muted">{item.summary}</p>
-                      </div>
-                      <p className="m-0 text-sm muted tabular">{item.created_pt}</p>
-                    </li>
-                  ))}
-                </ul>
+            </div>
+
+            <section className="pane right-col">
+              <div className="tabs" role="tablist">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  role="tab"
+                  aria-selected={tab === "applications"}
+                  onClick={() => setTab("applications")}
+                >
+                  Applications
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  role="tab"
+                  aria-selected={tab === "attention"}
+                  onClick={() => setTab("attention")}
+                >
+                  Attention {data.attention_items.length}
+                </button>
+              </div>
+
+              {tab === "applications" ? (
+                <>
+                  <div className="filters">
+                    <select
+                      className="search"
+                      style={{ width: 120, marginLeft: 0, height: 28 }}
+                      value={status}
+                      aria-label="Filter by status"
+                      onChange={(event) => {
+                        setStatus(event.target.value);
+                        setPage(1);
+                      }}
+                    >
+                      {STATUSES.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="search"
+                      style={{ width: 130, marginLeft: 0, height: 28 }}
+                      value={lane}
+                      aria-label="Filter by lane"
+                      onChange={(event) => {
+                        setLane(event.target.value);
+                        setPage(1);
+                      }}
+                    >
+                      {LANES.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="search"
+                      style={{ width: 140, marginLeft: 0, height: 28 }}
+                      value={ats}
+                      aria-label="Filter by ATS"
+                      onChange={(event) => {
+                        setAts(event.target.value);
+                        setPage(1);
+                      }}
+                    >
+                      <option value="all">All boards</option>
+                      {atsOptions.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="list">
+                    {jobs.map((job, index) => (
+                      <JobRowButton
+                        key={`${job.company}-${job.title}-${index}`}
+                        job={job}
+                        onOpen={() => setInspect({ kind: "job", job })}
+                      />
+                    ))}
+                    {!jobs.length ? (
+                      <p className="header-meta" style={{ padding: 12 }}>
+                        No applications match these filters.
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="filters" style={{ justifyContent: "space-between" }}>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      disabled={feed.page <= 1}
+                      onClick={() => setPage((value) => Math.max(1, value - 1))}
+                    >
+                      Prev
+                    </button>
+                    <span className="header-meta tabular">
+                      {feed.page} / {feed.total_pages} · {feed.total}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      disabled={feed.page >= feed.total_pages}
+                      onClick={() => setPage((value) => value + 1)}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </>
               ) : (
-                <p className="text-sm muted">No open attention items.</p>
+                <div className="list">
+                  {data.attention_items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="row"
+                      title={item.summary}
+                      onClick={() => setInspect({ kind: "attention", item })}
+                    >
+                      <span className="row-company">{item.title}</span>
+                      <span className="row-role">{item.summary}</span>
+                      <span className="row-meta tabular">{item.created_pt}</span>
+                    </button>
+                  ))}
+                  {!data.attention_items.length ? (
+                    <p className="header-meta" style={{ padding: 12 }}>
+                      No open attention items.
+                    </p>
+                  ) : null}
+                </div>
               )}
             </section>
+          </div>
+        </>
+      ) : loading ? (
+        <p className="header-meta" style={{ padding: 12 }}>
+          Loading live metrics…
+        </p>
+      ) : null}
 
-            <section className="section">
-              <div className="section-head">
-                <h2 className="section-title">Recent applications</h2>
-                <p className="section-copy tabular">
-                  {jobs.length} of {data.recent_jobs.length} shown
-                </p>
-              </div>
-              <div className="ledger-toolbar">
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search company, title, ATS, lane, or reason"
-                  aria-label="Search recent applications"
-                  className="search"
-                />
-                <div className="filter-row" role="group" aria-label="Filter by status">
-                  {STATUS_FILTERS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="btn-soft"
-                      aria-pressed={statusFilter === item.id}
-                      onClick={() => setStatusFilter(item.id)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="filter-row" role="group" aria-label="Filter by lane">
-                  {LANE_FILTERS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="btn-soft"
-                      aria-pressed={laneFilter === item.id}
-                      onClick={() => setLaneFilter(item.id)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="table-wrap">
-                <table className="ledger">
-                  <thead>
-                    <tr>
-                      <th>Role</th>
-                      <th>Lane</th>
-                      <th>Status</th>
-                      <th>ATS</th>
-                      <th>Detected</th>
-                      <th>Submitted</th>
-                      <th>Latency</th>
-                      <th>Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {jobs.map((job, index) => (
-                      <tr key={`${job.company}-${job.title}-${index}`}>
-                        <td>
-                          <JobTitle job={job} />
-                        </td>
-                        <td className="muted">{laneLabel(job.lane)}</td>
-                        <td>
-                          <span className="status-line" data-status={job.status}>
-                            {job.status || "unknown"}
-                          </span>
-                        </td>
-                        <td className="muted">{job.ats || "—"}</td>
-                        <td className="muted tabular whitespace-nowrap">{job.detected_pt || "—"}</td>
-                        <td className="muted tabular whitespace-nowrap">{job.submitted_pt || "—"}</td>
-                        <td className="tabular whitespace-nowrap">{formatLatency(job.latency_min)}</td>
-                        <td className="muted">{job.reason || "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <ul className="mobile-list">
-                {jobs.map((job, index) => (
-                  <li key={`${job.company}-${job.title}-${index}`} className="mobile-row">
-                    <div className="flex items-start justify-between gap-3">
-                      <JobTitle job={job} />
-                      <span className="status-line text-sm" data-status={job.status}>
-                        {job.status || "unknown"}
-                      </span>
-                    </div>
-                    <p className="mt-2 mb-0 text-sm muted tabular">
-                      {laneLabel(job.lane)} · {job.ats || "ATS n/a"} · Detected {job.detected_pt || "—"}
-                      {job.submitted_pt ? ` · Submitted ${job.submitted_pt}` : ""}
-                      {job.latency_min >= 0 ? ` · ${formatLatency(job.latency_min)}` : ""}
-                    </p>
-                    {job.reason ? <p className="mt-2 mb-0 text-sm leading-6 muted">{job.reason}</p> : null}
-                  </li>
-                ))}
-              </ul>
-
-              {!jobs.length ? <p className="mt-4 text-sm muted">No applications match this filter.</p> : null}
-            </section>
-          </>
-        ) : null}
-      </main>
-
-      <footer className="footer">
-        <div className="shell">
-          <p className="m-0">JobBots</p>
-          <p className="footer-copy mt-2">
-            Metrics are assembled on the server. The Supabase key never reaches the browser.
-          </p>
-        </div>
-      </footer>
+      {inspect ? <DetailDrawer target={inspect} onClose={() => setInspect(null)} /> : null}
     </div>
   );
 }
 
-function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
+function Kpi({ label, value, tip }: { label: string; value: string; tip: string }) {
   return (
-    <article className="kpi-cell">
+    <article className="kpi" tabIndex={0}>
       <p className="kpi-label">{label}</p>
       <p className="kpi-value tabular">{value}</p>
-      <p className="kpi-note">{note}</p>
+      <div className="kpi-tip">{tip}</div>
     </article>
   );
 }
 
-function JobTitle({ job }: { job: RecentJob }) {
-  const title = (
-    <>
-      <span className="block">{job.company || "Unknown company"}</span>
-      <span className="mt-0.5 block text-sm muted">{job.title || "Untitled role"}</span>
-    </>
-  );
-  if (!job.url) return <div>{title}</div>;
+function JobRowButton({ job, onOpen }: { job: RecentJob; onOpen: () => void }) {
   return (
-    <a href={job.url} target="_blank" rel="noreferrer">
-      {title}
-    </a>
+    <button
+      type="button"
+      className="row"
+      title={`${job.company} · ${job.title} · ${laneLabel(job.lane)} · ${job.updated_pt || job.detected_pt}`}
+      onClick={onOpen}
+    >
+      <span className="row-company">{job.company || "Unknown"}</span>
+      <span className="row-role">{job.title || "Untitled role"}</span>
+      <span className="row-meta">
+        <i className="status-dot" data-status={job.status} />
+        {job.status || "unknown"}
+      </span>
+      <span className="row-meta tabular">{formatLatency(job.latency_min)}</span>
+    </button>
   );
 }

@@ -4,7 +4,10 @@ import type {
   DailyBucket,
   JobRow,
   LaneBucket,
+  EarlySignal,
   LatencyBucket,
+  MetricsQuery,
+  MetricsRange,
   MetricsSnapshot,
   RecentJob,
   SkipReason,
@@ -13,6 +16,14 @@ import type {
 export const PT_TIME_ZONE = "America/Los_Angeles";
 export const DAYS = 14;
 export const RECENT_LIMIT = 40;
+export const SIGNAL_WINDOW_MS = 15 * 60 * 1000;
+
+export const RANGE_DAYS: Record<Exclude<MetricsRange, "all">, number> = {
+  "7d": 7,
+  "14d": 14,
+  "30d": 30,
+  "90d": 90,
+};
 
 const KIND_LABELS: Record<string, string> = {
   tsenta_message: "Tsenta message",
@@ -219,28 +230,141 @@ function dayLabel(dateKey: string): string {
   return `${monthLabel} ${dayLabelValue}`;
 }
 
+function weeklyBuckets(days: DailyBucket[]): DailyBucket[] {
+  const out: DailyBucket[] = [];
+  for (let index = 0; index < days.length; index += 7) {
+    const slice = days.slice(index, index + 7);
+    const first = slice[0];
+    const last = slice[slice.length - 1];
+    if (!first || !last) continue;
+    out.push({
+      date: first.date,
+      label: first.label,
+      submitted: slice.reduce((sum, day) => sum + day.submitted, 0),
+      skipped: slice.reduce((sum, day) => sum + day.skipped, 0),
+      failed: slice.reduce((sum, day) => sum + day.failed, 0),
+    });
+  }
+  return out;
+}
+
 function kindLabel(kind: string | null): string {
   if (kind && KIND_LABELS[kind]) return KIND_LABELS[kind];
   const text = (kind || "").replace(/_/g, " ").trim();
   return text ? text[0]!.toUpperCase() + text.slice(1) : "Item";
 }
 
-export function windowStartUtcIso(now: Date): string {
-  return new Date(now.getTime() - DAYS * 24 * 60 * 60 * 1000).toISOString();
+export function parseRange(value: string | null | undefined): MetricsRange {
+  if (value === "7d" || value === "14d" || value === "30d" || value === "90d" || value === "all") {
+    return value;
+  }
+  return "14d";
+}
+
+export function rangeDayCount(range: MetricsRange, jobs: JobRow[], today: string): number {
+  if (range !== "all") return RANGE_DAYS[range];
+  let earliest = today;
+  for (const job of jobs) {
+    const time = latestTime(job) || parseTs(job.detected_at);
+    if (!time) continue;
+    const day = ptDateKey(time);
+    if (day < earliest) earliest = day;
+  }
+  let count = 1;
+  let cursor = earliest;
+  while (cursor < today && count < 800) {
+    cursor = addDays(cursor, 1);
+    count += 1;
+  }
+  return count;
+}
+
+export function windowStartUtcIso(now: Date, days = DAYS): string {
+  return new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function signalTime(job: JobRow): Date | null {
+  return latestTime(job) || parseTs(job.detected_at);
+}
+
+export function buildEarlySignal(rawJobs: JobRow[], now: Date = new Date()): EarlySignal {
+  const jobs = rawJobs.filter((job) => !isBackfillParked(job));
+  const cutoff = now.getTime() - SIGNAL_WINDOW_MS;
+  let last: Date | null = null;
+  let activeCount = 0;
+
+  for (const job of jobs) {
+    const status = job.status || "";
+    const stamp = signalTime(job);
+    if (stamp && (!last || stamp > last)) last = stamp;
+    if (status === "new" || status === "claimed") activeCount += 1;
+  }
+
+  const active = jobs.some((job) => {
+    const status = job.status || "";
+    const detected = parseTs(job.detected_at);
+    const updated = parseTs(job.updated_at);
+    if (status === "new") return true;
+    if (detected && detected.getTime() >= cutoff) return true;
+    if (status === "claimed" && updated && updated.getTime() >= cutoff) return true;
+    return false;
+  });
+
+  return {
+    active,
+    state: active ? "searching" : "watching",
+    last_signal_at_pt: fmtPt(last, true),
+    active_count: activeCount,
+    recent_15m_count: jobs.filter((job) => {
+      const status = job.status || "";
+      const detected = parseTs(job.detected_at);
+      const updated = parseTs(job.updated_at);
+      if (status === "new") return true;
+      if (detected && detected.getTime() >= cutoff) return true;
+      return status === "claimed" && Boolean(updated && updated.getTime() >= cutoff);
+    }).length,
+  };
+}
+
+function matchesFeed(
+  job: RecentJob,
+  query: MetricsQuery,
+): boolean {
+  const status = (query.status || "all").toLowerCase();
+  const lane = (query.lane || "all").toLowerCase();
+  const ats = (query.ats || "all").toLowerCase();
+  const needle = (query.q || "").trim().toLowerCase();
+  if (status === "today" && !job.is_today) return false;
+  if (status === "submitted" && job.status !== "submitted") return false;
+  if (status === "skipped" && job.status !== "skipped") return false;
+  if (status === "failed" && job.status !== "failed" && job.status !== "held") return false;
+  if (status !== "all" && status !== "today" && status !== "submitted" && status !== "skipped" && status !== "failed") {
+    if (job.status !== status) return false;
+  }
+  if (lane !== "all" && job.lane !== lane) return false;
+  if (ats !== "all" && (job.ats || "").toLowerCase() !== ats) return false;
+  if (!needle) return true;
+  return [job.company, job.title, job.ats, job.reason, job.location, job.status, job.lane]
+    .join(" ")
+    .toLowerCase()
+    .includes(needle);
 }
 
 export function buildMetricsSnapshot(
   rawJobs: JobRow[],
   rawAttention: AttentionRow[],
   now: Date = new Date(),
+  query: MetricsQuery = {},
 ): MetricsSnapshot {
   const today = ptDateKey(now);
+  const range = parseRange(query.range);
   const jobs = rawJobs.filter((job) => !isBackfillParked(job));
   const attentionRows = rawAttention.filter(
     (item) => item.source !== "backfill_parked" && !isParkedAmazonAttention(item),
   );
 
-  const days = Array.from({ length: DAYS }, (_, index) => addDays(today, index - (DAYS - 1)));
+  const dayCount = rangeDayCount(range, jobs, today);
+  const days = Array.from({ length: dayCount }, (_, index) => addDays(today, index - (dayCount - 1)));
   const dailyMap = new Map<string, { submitted: number; skipped: number; failed: number }>();
   for (const day of days) {
     dailyMap.set(day, { submitted: 0, skipped: 0, failed: 0 });
@@ -258,7 +382,7 @@ export function buildMetricsSnapshot(
     if (bucket) bucket[status] += 1;
   }
 
-  const daily: DailyBucket[] = days.map((day) => {
+  const dailyDays: DailyBucket[] = days.map((day) => {
     const counts = dailyMap.get(day) ?? { submitted: 0, skipped: 0, failed: 0 };
     return {
       date: day,
@@ -268,9 +392,13 @@ export function buildMetricsSnapshot(
       failed: counts.failed,
     };
   });
+  const daily: DailyBucket[] =
+    range === "all" && dailyDays.length > 90
+      ? weeklyBuckets(dailyDays)
+      : dailyDays;
 
   const todayCounts = dailyMap.get(today) ?? { submitted: 0, skipped: 0, failed: 0 };
-  const last7 = days.slice(-7);
+  const last7 = Array.from({ length: 7 }, (_, index) => addDays(today, index - 6));
   const submitted7d = last7.reduce((sum, day) => sum + (dailyMap.get(day)?.submitted ?? 0), 0);
 
   const latencies: number[] = [];
@@ -356,14 +484,21 @@ export function buildMetricsSnapshot(
   }));
   skipReasons.sort((a, b) => b.count - a.count || BUCKET_ORDER.indexOf(a.reason) - BUCKET_ORDER.indexOf(b.reason));
 
-  const live = jobs.filter((job) => !isBackfill(job));
+  const live = jobs.filter((job) => {
+    if (isBackfill(job)) return false;
+    if (range === "all") return true;
+    const time = latestTime(job);
+    if (!time) return false;
+    const day = ptDateKey(time);
+    return day >= windowStart && day <= today;
+  });
   live.sort((a, b) => {
     const left = latestTime(a)?.getTime() ?? 0;
     const right = latestTime(b)?.getTime() ?? 0;
     return right - left;
   });
 
-  const recentJobs: RecentJob[] = live.slice(0, RECENT_LIMIT).map((job) => {
+  const mappedJobs: RecentJob[] = live.map((job) => {
     const detected = parseTs(job.detected_at);
     const submitted = job.status === "submitted" ? parseTs(job.applied_at) : null;
     const updated = parseTs(job.updated_at);
@@ -395,6 +530,16 @@ export function buildMetricsSnapshot(
     };
   });
 
+  const ats_options = [...new Set(mappedJobs.map((job) => job.ats).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const filteredJobs = mappedJobs.filter((job) => matchesFeed(job, query));
+  const pageSize = Math.max(1, Math.min(query.pageSize ?? RECENT_LIMIT, 100));
+  const total = filteredJobs.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
+  const recentJobs = filteredJobs.slice((page - 1) * pageSize, page * pageSize);
+
   const attentionItems: AttentionItem[] = attentionRows.map((item) => {
     const company = (item.company || "").trim();
     const kind = kindLabel(item.kind);
@@ -412,6 +557,7 @@ export function buildMetricsSnapshot(
   return {
     updated_at_pt: fmtPt(now, true),
     today_date_pt: today,
+    range,
     kpis: {
       submitted_today: todayCounts.submitted,
       skipped_today: todayCounts.skipped,
@@ -426,6 +572,14 @@ export function buildMetricsSnapshot(
     latency_buckets,
     recent_jobs: recentJobs,
     attention_items: attentionItems,
+    feed: {
+      page,
+      page_size: pageSize,
+      total,
+      total_pages: totalPages,
+    },
+    ats_options,
+    early_signal: buildEarlySignal(rawJobs, now),
     source: "live",
   };
 }

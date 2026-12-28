@@ -90,9 +90,37 @@ export type MetricsKpis = {
   open_attention_count: number;
 };
 
+export type MetricsRange = "7d" | "14d" | "30d" | "90d" | "all";
+
+export type EarlySignal = {
+  active: boolean;
+  state: "searching" | "watching";
+  last_signal_at_pt: string;
+  active_count: number;
+  recent_15m_count: number;
+};
+
+export type FeedPage = {
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+};
+
+export type MetricsQuery = {
+  range?: MetricsRange;
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  lane?: string;
+  ats?: string;
+  q?: string;
+};
+
 export type MetricsSnapshot = {
   updated_at_pt: string;
   today_date_pt: string;
+  range: MetricsRange;
   kpis: MetricsKpis;
   daily: DailyBucket[];
   skip_reasons: SkipReason[];
@@ -100,6 +128,9 @@ export type MetricsSnapshot = {
   latency_buckets: LatencyBucket[];
   recent_jobs: RecentJob[];
   attention_items: AttentionItem[];
+  feed: FeedPage;
+  ats_options: string[];
+  early_signal: EarlySignal;
   source?: "live" | "fixture";
 };
 

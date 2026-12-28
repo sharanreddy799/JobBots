@@ -63,27 +63,30 @@ Rules:
 10. KPI daily counts still include submitted/skipped/failed rows whose notes start with `backfill`, unless they were already dropped as held parked backfill. Recent jobs hide those backfill rows.
 11. Lane throughput is grouped from `jobs.owner` (`tsenta`, `applyengine`, or unassigned). Recent jobs include `lane`. Latency buckets cover detect → submit minutes in the 14-day window.
 
-UI expectations: charcoal status strip, PT timestamp, single lime Refresh action, optional 60s auto-refresh, KPI ledger, 14-day volume chart, lane and latency panel, open attention list, filterable/searchable recent applications (status and lane), phone and desktop layouts. Follow [`DESIGN.md`](DESIGN.md).
+`GET /api/metrics` accepts `range` (`7d` default window remains `14d` when omitted, plus `30d`, `90d`, `all`), `page`, `pageSize`, `status`, `lane`, `ats`, and `q`. The snapshot also returns `feed`, `ats_options`, and `early_signal`.
+
+EarlySignal telemetry is computed from `jobs.detected_at`, `jobs.updated_at`, and `jobs.status`. There is no `created_at` column. `searching` means a job is currently `new`, was detected in the last 15 minutes, or was claimed in the last 15 minutes. Stale `claimed` rows do not keep the radar active.
+
+UI expectations: Linear cockpit. On `lg` and wider the page is a single non-scrolling screen (`h-dvh overflow-hidden`). Mobile may scroll. Keep the main view calm: hover tooltips for KPIs/charts, click a row to open the detail inspector. Follow [`DESIGN.md`](DESIGN.md).
 
 ## Design system
 
-Mandatory. Before changing components or styles, read [`DESIGN.md`](DESIGN.md). That file is the Ramp DESIGN.md Pro analysis and is the visual source of truth.
+Mandatory. Before changing components or styles, read [`DESIGN.md`](DESIGN.md). That file is the Linear design analysis and is the visual source of truth.
 
-The dashboard follows the Ramp DESIGN.md Pro analysis from `VoltAgent/awesome-design-md`:
+The dashboard follows the Linear analysis from `VoltAgent/awesome-design-md`:
 
-- Surfaces: white `#ffffff` and warm stone `#f4f2f0`
-- Hairlines: `#d2cecb` and `#dfdddb`
-- Ink: near-black `#0c0a08`; secondary charcoal `#1a1919`
-- Primary action: rationed acid-lime `#e4f222`
-- Type: regular-weight grotesque; metrics use `tabular-nums`
+- Canvas `#010102`; surfaces `#0f1011`, `#141516`, `#18191a`
+- Hairlines `#23252a` and `#34343a`
+- Ink `#f7f8f8`; muted `#8a8f98`
+- Accent `#5e6ad2` / hover `#828fff` for primary CTA, focus, and active states only
+- Inter as the grotesque substitute; display numbers use negative tracking; metrics use `tabular-nums`
 
-Anti-AI-slop guardrails for every future dashboard edit:
+Anti-slop guardrails:
 
-- No generic dark-slate/indigo glowing cards
-- No decorative gradients or glow blurs
+- No neon or purple gradient fills
+- No heavy glow shadows
 - No emoji icons
-- No pill-badge overload
-- No unnecessary uppercase eyebrows or filler copy
+- Desktop must remain a single-screen cockpit at 1280×800 and 1440×900
 - Always check `dashboard/DESIGN.md` before changing components or styles
 
 ## CI and Vercel

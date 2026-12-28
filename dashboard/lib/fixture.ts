@@ -28,6 +28,19 @@ export function fixtureDashboardRows(now: Date = new Date()): {
 } {
   const jobs: JobRow[] = [
     job(now, {
+      fingerprint: "fx-new-signal",
+      company: "Northwind",
+      title: "Software Engineer",
+      status: "new",
+      ats: "ashby",
+      location: "Remote",
+      owner: null,
+      detected_at: iso(now, 0.08),
+      applied_at: null,
+      updated_at: iso(now, 0.08),
+      apply_url: "https://example.com/jobs/northwind",
+    }),
+    job(now, {
       fingerprint: "fx-stripe",
       company: "Stripe",
       title: "Software Engineer, Payments",

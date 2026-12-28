@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bucketSkipReason,
+  buildEarlySignal,
   buildMetricsSnapshot,
   isBackfill,
   isBackfillParked,
@@ -302,5 +303,71 @@ describe("buildMetricsSnapshot", () => {
       NOW,
     );
     expect(snap.kpis.median_latency_min).toBe(-1);
+  });
+
+  it("honors a 7-day range and paginates the applications feed", () => {
+    const jobs: JobRow[] = Array.from({ length: 5 }, (_, index) =>
+      job({
+        fingerprint: `page-${index}`,
+        company: `Co ${index}`,
+        detected_at: `2026-12-28T1${index}:00:00.000Z`,
+        applied_at: `2026-12-28T1${index}:10:00.000Z`,
+        updated_at: `2026-12-28T1${index}:10:00.000Z`,
+        ats: index % 2 === 0 ? "greenhouse" : "lever",
+      }),
+    );
+    const snap = buildMetricsSnapshot(jobs, [], NOW, {
+      range: "7d",
+      page: 2,
+      pageSize: 2,
+      ats: "greenhouse",
+    });
+    expect(snap.range).toBe("7d");
+    expect(snap.daily).toHaveLength(7);
+    expect(snap.feed.page).toBe(2);
+    expect(snap.feed.page_size).toBe(2);
+    expect(snap.feed.total).toBe(3);
+    expect(snap.recent_jobs).toHaveLength(1);
+    expect(snap.recent_jobs.every((row) => row.ats === "greenhouse")).toBe(true);
+    expect(snap.ats_options).toEqual(["greenhouse", "lever"]);
+  });
+});
+
+describe("early signal telemetry", () => {
+  it("marks searching when a job was detected in the last 15 minutes", () => {
+    const signal = buildEarlySignal(
+      [
+        job({
+          fingerprint: "fresh",
+          status: "submitted",
+          detected_at: "2026-12-28T19:50:00.000Z",
+          updated_at: "2026-12-28T19:52:00.000Z",
+        }),
+      ],
+      NOW,
+    );
+    expect(signal.active).toBe(true);
+    expect(signal.state).toBe("searching");
+    expect(signal.recent_15m_count).toBe(1);
+    expect(signal.last_signal_at_pt).toContain("PT");
+  });
+
+  it("stays watching when claimed rows are stale and nothing arrived recently", () => {
+    const signal = buildEarlySignal(
+      [
+        job({
+          fingerprint: "stale-claim",
+          status: "claimed",
+          detected_at: "2026-12-22T21:04:00.000Z",
+          updated_at: "2026-12-23T18:13:00.000Z",
+          applied_at: null,
+        }),
+      ],
+      NOW,
+    );
+    expect(signal.active).toBe(false);
+    expect(signal.state).toBe("watching");
+    expect(signal.active_count).toBe(1);
+    expect(signal.recent_15m_count).toBe(0);
   });
 });
