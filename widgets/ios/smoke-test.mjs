@@ -537,11 +537,25 @@ async function main() {
       assert(texts.includes("3"), `${family}: expected traction count`);
       assert(DrawContext.instances.length >= 1, `${family}: expected DrawContext chart`);
     }
+    if (family === "medium" || family === "large") {
+      const chart = DrawContext.instances[0];
+      const labels = chart.ops.filter((op) => op.type === "drawTextInRect");
+      const dots = chart.ops.filter((op) => op.type === "fillEllipse");
+      assert(labels.length >= 7, `${family}: expected 7 day labels`);
+      assert(dots.length >= 1, `${family}: expected traction dots`);
+      const labelTop = Math.min(...labels.map((op) => op.rect.y));
+      for (const dot of dots) {
+        assert(
+          dot.rect.y + dot.rect.height <= labelTop - 2,
+          `${family}: traction dots must sit above day labels`,
+        );
+      }
+    }
     if (family === "large") {
       assert(texts.includes("Starbucks"), "large: expected most recent company");
       assert(texts.includes("Frost Bank"), "large: expected second recent company");
       assert(texts.includes("Clickhouse"), "large: expected third recent company");
-      assert(texts.includes("Verkada"), "large: expected fourth recent company");
+      assert(!texts.includes("Verkada"), "large: fourth recent job should be omitted to avoid clipping");
     }
     const cached = [...runtime.files.values()].some((value) => value.includes('"submitted_today":12') || value.includes('"submitted_today": 12'));
     assert(cached, `${family}: successful payload should be cached`);

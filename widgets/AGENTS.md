@@ -63,7 +63,7 @@ Widgets consume this subset of `GET /api/metrics?range=…`:
 | `kpis.median_detect_latency_min` | Second fallback latency |
 | `traction_in_range` | Traction count |
 | `daily[]` | Last 7 buckets for the mini bar chart (`submitted`, `traction`, `label`) |
-| `recent_jobs[]` | Large widget: 4 rows; SwiftBar: 6 rows. Uses `company`, `title`, `status`, `submitted_pt` / `updated_pt` / `detected_pt`, and `url` on SwiftBar |
+| `recent_jobs[]` | Large widget: 3 rows (keeps the Large family inside the iOS height budget); SwiftBar: 6 rows. Uses `company`, `title`, `status`, `submitted_pt` / `updated_pt` / `detected_pt`, and `url` on SwiftBar |
 
 Latency display: `< 60` → `11m`; otherwise `1h 05m`. Missing/`-1` → `—`.
 
