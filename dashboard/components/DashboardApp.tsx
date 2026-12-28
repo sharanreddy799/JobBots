@@ -36,6 +36,7 @@ export function DashboardApp() {
   const [error, setError] = useState<MetricsError | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [rangeLoading, setRangeLoading] = useState(false);
   const [range, setRange] = useState<MetricsRange>("14d");
   const [status, setStatus] = useState("all");
   const [lane, setLane] = useState("all");
@@ -45,9 +46,11 @@ export function DashboardApp() {
   const [tab, setTab] = useState<"applications" | "attention">("applications");
   const [inspect, setInspect] = useState<InspectTarget | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const loadSeq = useRef(0);
 
   const load = useCallback(
     async (manual = false) => {
+      const seq = ++loadSeq.current;
       if (manual) setRefreshing(true);
       const params = new URLSearchParams({
         range,
@@ -64,6 +67,7 @@ export function DashboardApp() {
           cache: manual ? "no-store" : "default",
         });
         const payload = (await response.json()) as MetricsSnapshot | MetricsError;
+        if (seq !== loadSeq.current) return;
         if (!response.ok || "error" in payload) {
           const err = payload as MetricsError;
           setError({
@@ -75,10 +79,14 @@ export function DashboardApp() {
         setData(payload);
         setError(null);
       } catch {
+        if (seq !== loadSeq.current) return;
         setError({ error: "Network error while loading metrics.", code: "unknown" });
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (seq === loadSeq.current) {
+          setLoading(false);
+          setRefreshing(false);
+          setRangeLoading(false);
+        }
       }
     },
     [ats, lane, page, query, range, status],
@@ -141,16 +149,31 @@ export function DashboardApp() {
           <span>JobBots</span>
         </div>
         <EarlySignalRadar signal={data?.early_signal ?? null} />
-        <span className="header-meta tabular">
-          {data ? data.updated_at_pt : loading ? "Loading" : "Snapshot unavailable"}
+        <span className="header-status tabular" role={rangeLoading ? "status" : undefined}>
+          {rangeLoading ? (
+            <>
+              <span className="range-spinner" aria-hidden="true" />
+              Loading {rangeDisplayLabel(range)}
+            </>
+          ) : data ? (
+            data.updated_at_pt
+          ) : loading ? (
+            "Loading"
+          ) : (
+            "Snapshot unavailable"
+          )}
         </span>
         <select
           className="search"
           style={{ width: 84, marginLeft: 0 }}
           value={range}
           aria-label="Date range"
+          aria-busy={rangeLoading}
           onChange={(event) => {
-            setRange(event.target.value as MetricsRange);
+            const next = event.target.value as MetricsRange;
+            if (next === range) return;
+            setRangeLoading(true);
+            setRange(next);
             setPage(1);
           }}
         >
@@ -184,7 +207,7 @@ export function DashboardApp() {
       ) : null}
 
       {data ? (
-        <>
+        <div className="dashboard-body" data-loading={rangeLoading ? "true" : "false"} aria-busy={rangeLoading}>
           <section className="kpi-strip" aria-label="Key metrics">
             <Kpi
               label="Submitted today"
@@ -401,7 +424,7 @@ export function DashboardApp() {
               )}
             </section>
           </div>
-        </>
+        </div>
       ) : loading ? (
         <p className="header-meta" style={{ padding: 12 }}>
           Loading live metrics…
