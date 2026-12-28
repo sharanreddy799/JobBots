@@ -216,6 +216,77 @@ describe("buildMetricsSnapshot", () => {
     expect(snap.attention_items).toHaveLength(1);
     expect(snap.attention_items[0].id).toBe("essay-1");
     expect(snap.updated_at_pt).toContain("PT");
+    expect(snap.recent_jobs.find((j) => j.status === "submitted")?.lane).toBe("tsenta");
+    expect(snap.lanes.map((lane) => lane.lane)).toEqual(["tsenta"]);
+    expect(snap.lanes[0]).toMatchObject({ submitted: 4, skipped: 1, failed: 1 });
+    expect(snap.latency_buckets.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(4);
+  });
+
+  it("groups 14-day throughput and median latency by apply lane", () => {
+    const snap = buildMetricsSnapshot(
+      [
+        job({
+          fingerprint: "tsenta-fast",
+          owner: "tsenta",
+          detected_at: "2026-12-28T18:00:00.000Z",
+          applied_at: "2026-12-28T18:10:00.000Z",
+          updated_at: "2026-12-28T18:10:00.000Z",
+        }),
+        job({
+          fingerprint: "apply-slow",
+          owner: "applyengine",
+          detected_at: "2026-12-28T16:00:00.000Z",
+          applied_at: "2026-12-28T18:00:00.000Z",
+          updated_at: "2026-12-28T18:00:00.000Z",
+        }),
+        job({
+          fingerprint: "unowned-skip",
+          owner: null,
+          status: "skipped",
+          applied_at: null,
+          notes: "does not sponsor visas",
+          updated_at: "2026-12-28T15:00:00.000Z",
+        }),
+      ],
+      [],
+      NOW,
+    );
+
+    expect(snap.lanes).toEqual([
+      {
+        lane: "tsenta",
+        label: "Tsenta",
+        submitted: 1,
+        skipped: 0,
+        failed: 0,
+        median_latency_min: 10,
+      },
+      {
+        lane: "applyengine",
+        label: "ApplyEngine",
+        submitted: 1,
+        skipped: 0,
+        failed: 0,
+        median_latency_min: 120,
+      },
+      {
+        lane: "unassigned",
+        label: "Unassigned",
+        submitted: 0,
+        skipped: 1,
+        failed: 0,
+        median_latency_min: -1,
+      },
+    ]);
+    expect(snap.recent_jobs.find((row) => row.company === "Acme" && row.latency_min === 120)?.lane).toBe(
+      "applyengine",
+    );
+    expect(snap.latency_buckets).toEqual([
+      { id: "under_15", label: "< 15 min", count: 1 },
+      { id: "15_60", label: "15–60 min", count: 0 },
+      { id: "1_4h", label: "1–4 hr", count: 1 },
+      { id: "over_4h", label: "4 hr+", count: 0 },
+    ]);
   });
 
   it("returns -1 median latency when no submissions in the 14-day window have latency", () => {

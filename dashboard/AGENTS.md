@@ -13,7 +13,8 @@ Work on monthly branch `month-2026-12`. Open pull requests against `month-2026-1
   - Sends the key to Supabase as both `apikey` and `Authorization: Bearer …`.
   - Never put the key in client code, `NEXT_PUBLIC_*` env vars, or browser responses.
   - Always return `Cache-Control: no-store`.
-  - Missing key → HTTP 503 `{ code: "missing_key" }` and a setup error in the UI.
+  - Missing key in production → HTTP 503 `{ code: "missing_key" }` and a setup error in the UI.
+  - Missing key in `next dev` only → preview fixture snapshot with `source: "fixture"`. Production stays live-only.
   - Upstream failure → HTTP 502 `{ code: "upstream" }`.
 - Data access: `dashboard/lib/supabase.ts` pages PostgREST at 1000 rows (`limit`/`offset`).
 - Snapshot builder: `dashboard/lib/metrics.ts`. Keep this file aligned with the data contract below.
@@ -60,12 +61,13 @@ Rules:
 8. Exclude attention items with `source == "backfill_parked"`.
 9. Exclude parked Amazon identity items: blob of `id`, `company`, `summary`, `question`, `source` contains `amazon` and (`identity` or `verification` or `parked`).
 10. KPI daily counts still include submitted/skipped/failed rows whose notes start with `backfill`, unless they were already dropped as held parked backfill. Recent jobs hide those backfill rows.
+11. Lane throughput is grouped from `jobs.owner` (`tsenta`, `applyengine`, or unassigned). Recent jobs include `lane`. Latency buckets cover detect → submit minutes in the 14-day window.
 
-UI expectations: header with live “Updated at … PT”, Refresh, optional 60s auto-refresh, filterable/searchable recent jobs, attention section only when non-empty, phone and desktop layouts.
+UI expectations: charcoal status strip, PT timestamp, single lime Refresh action, optional 60s auto-refresh, KPI ledger, 14-day volume chart, lane and latency panel, open attention list, filterable/searchable recent applications (status and lane), phone and desktop layouts. Follow [`DESIGN.md`](DESIGN.md).
 
 ## Design system
 
-Mandatory. Before changing components or styles, read [`DESIGN.md`](DESIGN.md).
+Mandatory. Before changing components or styles, read [`DESIGN.md`](DESIGN.md). That file is the Ramp DESIGN.md Pro analysis and is the visual source of truth.
 
 The dashboard follows the Ramp DESIGN.md Pro analysis from `VoltAgent/awesome-design-md`:
 
