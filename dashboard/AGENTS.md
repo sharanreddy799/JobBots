@@ -1,6 +1,6 @@
 # JobBots Metrics Dashboard — agent context
 
-Read this before changing the live metrics dashboard. Human setup notes also live in [`README.md`](README.md). Visual rules live in [`DESIGN.md`](DESIGN.md). Metric rules match the snapshot script that previously powered the JobBots Live Metrics page.
+Read this before changing the live metrics dashboard. Human setup notes also live in [`README.md`](README.md). Visual rules live in [`DESIGN.md`](DESIGN.md). Metric rules match the snapshot script that previously powered the JobBots Live Metrics page. Glanceable clients live in [`widgets/AGENTS.md`](../widgets/AGENTS.md); they consume the public `/api/metrics` snapshot and must stay secret-free.
 
 Work on monthly branch `month-2026-12`. Open pull requests against `month-2026-12`. Do not target or push dashboard work to `main`.
 
