@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4f1ea;
+  --foreground: #1c1915;
+  --card: #fffdf8;
+  --card-border: #e4dccb;
+  --muted: #6b6458;
+  --accent: #0f6e56;
+  --accent-soft: #d8efe6;
+  --warn: #b45309;
+  --warn-soft: #fde8c8;
+  --danger: #b42318;
+  --danger-soft: #f8d4d0;
+  --info: #1d4e89;
+  --info-soft: #d7e6f5;
+  --shadow: 0 10px 30px rgba(48, 38, 22, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #12110e;
+    --foreground: #f3eee4;
+    --card: #1c1a16;
+    --card-border: #33302a;
+    --muted: #b0a89a;
+    --accent: #5dcaa5;
+    --accent-soft: #16382e;
+    --warn: #f0b45a;
+    --warn-soft: #3a2a12;
+    --danger: #f0a39c;
+    --danger-soft: #3d1c19;
+    --info: #8cb4e0;
+    --info-soft: #1a2b3d;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 500px at 10% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
