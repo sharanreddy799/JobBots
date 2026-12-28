@@ -8,17 +8,25 @@ function job(
   now: Date,
   partial: Partial<JobRow> & Pick<JobRow, "fingerprint" | "company" | "title" | "status">,
 ): JobRow {
+  const detectedAt = partial.detected_at === undefined ? iso(now, 6) : partial.detected_at;
+  const postedAt =
+    partial.posted_at === undefined
+      ? detectedAt
+        ? new Date(new Date(detectedAt).getTime() - 2 * 60 * 60 * 1000).toISOString()
+        : iso(now, 8)
+      : partial.posted_at;
   return {
     ats: "greenhouse",
     location: "Remote",
-    detected_at: iso(now, 6),
     applied_at: iso(now, 5.7),
     updated_at: iso(now, 5.7),
-    posted_at: iso(now, 8),
+    posted_at_precision: partial.posted_at_precision ?? "exact",
     owner: "tsenta",
     notes: "",
     apply_url: "https://example.com/jobs",
     ...partial,
+    detected_at: detectedAt,
+    posted_at: postedAt,
   };
 }
 
@@ -39,6 +47,28 @@ export function fixtureDashboardRows(now: Date = new Date()): {
       applied_at: null,
       updated_at: iso(now, 0.08),
       apply_url: "https://example.com/jobs/northwind",
+    }),
+    job(now, {
+      fingerprint: "fx-date-only",
+      company: "DateOnly Co",
+      title: "Software Engineer",
+      status: "submitted",
+      posted_at: new Date(new Date(now).setUTCHours(8, 0, 0, 0)).toISOString(),
+      posted_at_precision: null,
+      detected_at: iso(now, 4.2),
+      applied_at: iso(now, 4.0),
+      updated_at: iso(now, 4.0),
+    }),
+    job(now, {
+      fingerprint: "fx-no-post",
+      company: "NoPost Co",
+      title: "Backend Engineer",
+      status: "submitted",
+      posted_at: null,
+      posted_at_precision: null,
+      detected_at: iso(now, 4.6),
+      applied_at: iso(now, 4.3),
+      updated_at: iso(now, 4.3),
     }),
     job(now, {
       fingerprint: "fx-stripe",

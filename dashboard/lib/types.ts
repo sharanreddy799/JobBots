@@ -11,6 +11,7 @@ export type JobRow = {
   applied_at: string | null;
   updated_at: string | null;
   posted_at: string | null;
+  posted_at_precision?: string | null;
   owner: string | null;
   notes: string | null;
   apply_url: string | null;
@@ -65,9 +66,14 @@ export type RecentJob = {
   location: string;
   lane: string;
   detected_pt: string;
+  posted_pt: string;
   submitted_pt: string;
   updated_pt: string;
   latency_min: number;
+  latency_source: "post" | "detect" | "none";
+  post_to_apply_min: number | null;
+  detect_to_apply_min: number | null;
+  posted_precision: "exact" | "day" | null;
   reason: string;
   url: string;
   is_today: boolean;
@@ -87,6 +93,8 @@ export type MetricsKpis = {
   failed_today: number;
   submitted_7d: number;
   median_latency_min: number;
+  median_detect_latency_min: number;
+  median_exact_post_latency_min: number;
   open_attention_count: number;
 };
 

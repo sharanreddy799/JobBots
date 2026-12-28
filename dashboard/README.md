@@ -50,7 +50,7 @@ The `/api/metrics` snapshot follows `dashboard_snapshot.py`:
 
 - Tables: `jobs`, `attention_items`
 - Dates bucketed in `America/Los_Angeles` (PT)
-- Median detect → submit latency over submissions in the last 14 PT days
+- Median post → apply latency over submissions in the selected range, with detect → apply kept as the secondary metric
 - Skip / block reasons grouped with the same regex buckets
 - Lane throughput grouped from `jobs.owner` (`tsenta`, `applyengine`, or unassigned)
 - Historical `held` jobs whose notes start with `backfill` are excluded

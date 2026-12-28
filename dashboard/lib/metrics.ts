@@ -197,6 +197,77 @@ export function latencyMin(job: JobRow): number | null {
   return Math.round(minutes * 10) / 10;
 }
 
+function minutesBetween(start: Date | null, end: Date | null): number | null {
+  if (!start || !end) return null;
+  const minutes = (end.getTime() - start.getTime()) / 60000;
+  if (minutes < 0) return null;
+  return Math.round(minutes * 10) / 10;
+}
+
+export function postToApplyMin(job: JobRow): number | null {
+  return minutesBetween(parseTs(job.posted_at), parseTs(job.applied_at));
+}
+
+function clockParts(date: Date, timeZone: string): { hour: string; minute: string; second: string } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const read = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return { hour: read("hour"), minute: read("minute"), second: read("second") };
+}
+
+function isMidnight(date: Date, timeZone: string): boolean {
+  const parts = clockParts(date, timeZone);
+  return parts.hour === "00" && parts.minute === "00" && parts.second === "00";
+}
+
+export function postedPrecision(job: JobRow): "exact" | "day" | null {
+  if (!job.posted_at) return null;
+  const raw = (job.posted_at_precision || "").trim().toLowerCase();
+  if (raw === "exact" || raw === "day") return raw;
+  const posted = parseTs(job.posted_at);
+  if (!posted) return null;
+  if (isMidnight(posted, "UTC") || isMidnight(posted, PT_TIME_ZONE)) return "day";
+  return "exact";
+}
+
+export type PrimaryLatency = {
+  minutes: number;
+  source: "post" | "detect";
+  precision: "exact" | "day" | null;
+  detect_to_apply_min: number | null;
+  post_to_apply_min: number | null;
+};
+
+export function primaryLatency(job: JobRow): PrimaryLatency | null {
+  const post = postToApplyMin(job);
+  const detect = latencyMin(job);
+  const precision = postedPrecision(job);
+  if (post !== null) {
+    return {
+      minutes: post,
+      source: "post",
+      precision,
+      detect_to_apply_min: detect,
+      post_to_apply_min: post,
+    };
+  }
+  if (detect !== null) {
+    return {
+      minutes: detect,
+      source: "detect",
+      precision,
+      detect_to_apply_min: detect,
+      post_to_apply_min: null,
+    };
+  }
+  return null;
+}
+
 export function median(values: number[]): number | null {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -402,6 +473,8 @@ export function buildMetricsSnapshot(
   const submitted7d = last7.reduce((sum, day) => sum + (dailyMap.get(day)?.submitted ?? 0), 0);
 
   const latencies: number[] = [];
+  const detectLatencies: number[] = [];
+  const exactPostLatencies: number[] = [];
   const latencyCounts = new Map<string, number>(LATENCY_BUCKETS.map((bucket) => [bucket.id, 0]));
   const laneMap = new Map<
     string,
@@ -433,15 +506,26 @@ export function buildMetricsSnapshot(
     if (!applied) continue;
     const day = ptDateKey(applied);
     if (day < windowStart || day > today) continue;
-    const latency = latencyMin(job);
-    if (latency !== null) {
-      latencies.push(latency);
-      const bucketId = latencyBucketId(latency);
+    const primary = primaryLatency(job);
+    const detect = latencyMin(job);
+    if (detect !== null) detectLatencies.push(detect);
+    if (primary?.source === "post" && primary.precision === "exact") {
+      exactPostLatencies.push(primary.minutes);
+    }
+    if (primary) {
+      latencies.push(primary.minutes);
+      const bucketId = latencyBucketId(primary.minutes);
       latencyCounts.set(bucketId, (latencyCounts.get(bucketId) ?? 0) + 1);
-      laneStats(laneOf(job)).latencies.push(latency);
+      laneStats(laneOf(job)).latencies.push(primary.minutes);
     }
   }
   const medianLatency = latencies.length ? Math.round((median(latencies) ?? 0) * 10) / 10 : -1;
+  const medianDetectLatency = detectLatencies.length
+    ? Math.round((median(detectLatencies) ?? 0) * 10) / 10
+    : -1;
+  const medianExactPostLatency = exactPostLatencies.length
+    ? Math.round((median(exactPostLatencies) ?? 0) * 10) / 10
+    : -1;
 
   const lanes: LaneBucket[] = [...laneMap.entries()]
     .map(([lane, stats]) => ({
@@ -512,7 +596,8 @@ export function buildMetricsSnapshot(
     } else {
       reason = shortReason(job, 120);
     }
-    const latency = status === "submitted" ? latencyMin(job) : null;
+    const primary = status === "submitted" ? primaryLatency(job) : null;
+    const posted = parseTs(job.posted_at);
     return {
       company: clean(job.company || "", 60),
       title: clean(job.title || "", 90),
@@ -521,9 +606,14 @@ export function buildMetricsSnapshot(
       location: clean(job.location || "", 60),
       lane: laneOf(job),
       detected_pt: fmtPt(detected),
+      posted_pt: fmtPt(posted),
       submitted_pt: fmtPt(submitted),
       updated_pt: fmtPt(updated),
-      latency_min: latency ?? -1,
+      latency_min: primary?.minutes ?? -1,
+      latency_source: primary?.source ?? "none",
+      post_to_apply_min: primary?.post_to_apply_min ?? null,
+      detect_to_apply_min: primary?.detect_to_apply_min ?? (status === "submitted" ? latencyMin(job) : null),
+      posted_precision: postedPrecision(job),
       reason,
       url: job.apply_url || "",
       is_today: dates.includes(today),
@@ -564,6 +654,8 @@ export function buildMetricsSnapshot(
       failed_today: todayCounts.failed,
       submitted_7d: submitted7d,
       median_latency_min: medianLatency,
+      median_detect_latency_min: medianDetectLatency,
+      median_exact_post_latency_min: medianExactPostLatency,
       open_attention_count: attentionItems.length,
     },
     daily,

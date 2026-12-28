@@ -48,7 +48,7 @@ Rules:
    - `submitted`: `applied_at`, else `updated_at`, else `detected_at`
    - other statuses: `updated_at`, else `detected_at`
 3. Headline KPIs: Submitted Today (PT), Skipped Today, Failed Today, Submitted Last 7 Days, Median Detect → Submit Latency (minutes), Open Attention Items.
-4. Median latency: submissions whose `applied_at` falls in the 14-day PT window, using `(applied_at - detected_at)` in minutes. Drop missing or negative values. No samples → `-1`.
+4. Median latency: submissions whose `applied_at` falls in the selected range. Primary metric is `posted_at → applied_at` when both exist and apply is not before post. If `posted_at` is missing or invalid, fall back to `detected_at → applied_at` and mark the row `latency_source=detect`. Date-only posts are `posted_at_precision=day`, or midnight UTC/PT when precision is null. Keep detect-to-apply as the secondary metric. Drop missing or negative values. No samples → `-1`.
 5. Skip/block reasons: skipped + failed jobs in the 14-day window, first matching bucket wins:
    - `PERM / #LI-DNI`
    - `Account Required`

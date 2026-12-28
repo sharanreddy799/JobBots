@@ -3,7 +3,7 @@ import { DAYS, RANGE_DAYS, parseRange, windowStartUtcIso } from "./metrics";
 import type { MetricsRange } from "./types";
 
 const JOB_COLUMNS =
-  "fingerprint,company,title,status,ats,location,detected_at,applied_at,updated_at,posted_at,owner,notes,apply_url";
+  "fingerprint,company,title,status,ats,location,detected_at,applied_at,updated_at,posted_at,posted_at_precision,owner,notes,apply_url";
 const ATTENTION_COLUMNS =
   "id,kind,company,summary,question,status,needs_sai,source,resume_state,updated_at";
 

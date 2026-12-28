@@ -113,7 +113,7 @@ export function DashboardApp() {
         id: item.lane,
         label: item.label,
         value: item.submitted + item.skipped + item.failed,
-        detail: `${item.submitted} submitted · ${item.skipped} skipped · ${item.failed} failed · median ${formatLatency(item.median_latency_min)}`,
+        detail: `${item.submitted} submitted · ${item.skipped} skipped · ${item.failed} failed · median post → apply ${formatLatency(item.median_latency_min)}`,
       })),
     [data],
   );
@@ -203,7 +203,7 @@ export function DashboardApp() {
             <Kpi
               label="Median latency"
               value={formatLatency(data.kpis.median_latency_min)}
-              tip={`Detect to submit over the ${data.range} window`}
+              tip={`Post → apply ${formatLatency(data.kpis.median_latency_min)} · exact post ${formatLatency(data.kpis.median_exact_post_latency_min)} · Detect → apply ${formatLatency(data.kpis.median_detect_latency_min)} · ${data.range}`}
             />
             <Kpi
               label="Attention"
@@ -229,7 +229,7 @@ export function DashboardApp() {
                 </section>
                 <section className="pane">
                   <div className="pane-head">
-                    <h2 className="pane-title">Latency</h2>
+                    <h2 className="pane-title">Post → apply</h2>
                   </div>
                   <MixBars items={latencyItems} />
                 </section>
@@ -398,7 +398,11 @@ function JobRowButton({ job, onOpen }: { job: RecentJob; onOpen: () => void }) {
     <button
       type="button"
       className="row"
-      title={`${job.company} · ${job.title} · ${laneLabel(job.lane)} · ${job.updated_pt || job.detected_pt}`}
+      title={`${job.company} · ${job.title} · ${laneLabel(job.lane)} · ${
+        job.latency_source === "detect" ? "Detect → apply" : "Post → apply"
+      } ${formatLatency(job.latency_min)} · Detect → apply ${formatLatency(job.detect_to_apply_min ?? -1)}${
+        job.posted_precision === "day" ? " · date-only post" : job.posted_precision === "exact" ? " · exact post" : ""
+      }`}
       onClick={onOpen}
     >
       <span className="row-company">{job.company || "Unknown"}</span>
@@ -407,7 +411,10 @@ function JobRowButton({ job, onOpen }: { job: RecentJob; onOpen: () => void }) {
         <i className="status-dot" data-status={job.status} />
         {job.status || "unknown"}
       </span>
-      <span className="row-meta tabular">{formatLatency(job.latency_min)}</span>
+      <span className="row-meta tabular">
+        {formatLatency(job.latency_min)}
+        {job.latency_source === "detect" ? " det" : ""}
+      </span>
     </button>
   );
 }

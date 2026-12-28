@@ -58,8 +58,24 @@ export function DetailDrawer({
               </dd>
             </div>
             <div>
-              <dt>Latency</dt>
-              <dd className="tabular">{formatLatency(target.job.latency_min)}</dd>
+              <dt>Post → apply</dt>
+              <dd className="tabular">
+                {formatLatency(target.job.post_to_apply_min ?? -1)}
+                {target.job.posted_precision === "day"
+                  ? " · date-only post"
+                  : target.job.posted_precision === "exact"
+                    ? " · exact post"
+                    : ""}
+                {target.job.latency_source === "detect" ? " · Detect → apply fallback" : ""}
+              </dd>
+            </div>
+            <div>
+              <dt>Detect → apply</dt>
+              <dd className="tabular">{formatLatency(target.job.detect_to_apply_min ?? -1)}</dd>
+            </div>
+            <div>
+              <dt>Posted</dt>
+              <dd className="tabular">{target.job.posted_pt || "—"}</dd>
             </div>
             <div>
               <dt>Detected</dt>
