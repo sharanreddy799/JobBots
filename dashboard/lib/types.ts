@@ -1,0 +1,90 @@
+export type JobStatus = "new" | "claimed" | "submitted" | "held" | "skipped" | "failed" | string;
+
+export type JobRow = {
+  fingerprint: string;
+  company: string | null;
+  title: string | null;
+  status: JobStatus | null;
+  ats: string | null;
+  location: string | null;
+  detected_at: string | null;
+  applied_at: string | null;
+  updated_at: string | null;
+  posted_at: string | null;
+  owner: string | null;
+  notes: string | null;
+  apply_url: string | null;
+};
+
+export type AttentionRow = {
+  id: string;
+  kind: string | null;
+  company: string | null;
+  summary: string | null;
+  question: string | null;
+  status: string | null;
+  needs_sai: boolean | null;
+  source: string | null;
+  resume_state: string | null;
+  updated_at: string | null;
+};
+
+export type DailyBucket = {
+  date: string;
+  label: string;
+  submitted: number;
+  skipped: number;
+  failed: number;
+};
+
+export type SkipReason = {
+  reason: string;
+  count: number;
+};
+
+export type RecentJob = {
+  company: string;
+  title: string;
+  status: string;
+  ats: string;
+  location: string;
+  detected_pt: string;
+  submitted_pt: string;
+  updated_pt: string;
+  latency_min: number;
+  reason: string;
+  url: string;
+  is_today: boolean;
+};
+
+export type AttentionItem = {
+  id: string;
+  kind: string;
+  title: string;
+  summary: string;
+  created_pt: string;
+};
+
+export type MetricsKpis = {
+  submitted_today: number;
+  skipped_today: number;
+  failed_today: number;
+  submitted_7d: number;
+  median_latency_min: number;
+  open_attention_count: number;
+};
+
+export type MetricsSnapshot = {
+  updated_at_pt: string;
+  today_date_pt: string;
+  kpis: MetricsKpis;
+  daily: DailyBucket[];
+  skip_reasons: SkipReason[];
+  recent_jobs: RecentJob[];
+  attention_items: AttentionItem[];
+};
+
+export type MetricsError = {
+  error: string;
+  code: "missing_key" | "upstream" | "unknown";
+};

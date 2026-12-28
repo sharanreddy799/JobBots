@@ -1,0 +1,52 @@
+# JobBots Metrics Dashboard
+
+Live, mobile-friendly metrics for JobBots. The browser talks only to this app. The server queries Supabase and never exposes `SUPABASE_API_KEY`.
+
+## Local run
+
+```bash
+cd dashboard
+cp .env.example .env.local   # then put the real key in .env.local
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+Useful scripts:
+
+- `npm run typecheck` — TypeScript check
+- `npm test` — metrics unit tests
+- `npm run build` — production build
+
+## Environment variables
+
+| Name | Required | Purpose |
+|------|----------|---------|
+| `SUPABASE_API_KEY` | Yes | Supabase REST key. Sent as `apikey` and `Authorization: Bearer …` from `/api/metrics` only. |
+| `SUPABASE_URL` | No | Defaults to `https://kbfncgvdhlehlqdjirif.supabase.co`. `/rest/v1` is appended when missing. |
+
+If `SUPABASE_API_KEY` is missing, `/api/metrics` returns HTTP 503 and the UI shows a setup error.
+
+## Deploy on Vercel
+
+1. Import `sharanreddy799/JobBots` in Vercel.
+2. Set **Root Directory** to `dashboard`.
+3. Framework Preset: Next.js.
+4. Add environment variable `SUPABASE_API_KEY` (and `SUPABASE_URL` if you are not using the default project).
+5. Deploy. Production and preview URLs stay live as GitHub pushes land.
+
+GitHub Actions workflow `.github/workflows/dashboard-ci.yml` runs on pushes and pull requests to `month-2026-12` when `dashboard/**` or the workflow file changes. It installs dependencies, runs the TypeScript check, and runs the production build.
+
+## Metrics rules
+
+The `/api/metrics` snapshot follows `dashboard_snapshot.py`:
+
+- Tables: `jobs`, `attention_items`
+- Dates bucketed in `America/Los_Angeles` (PT)
+- Median detect → submit latency over submissions in the last 14 PT days
+- Skip / block reasons grouped with the same regex buckets
+- Historical `held` jobs whose notes start with `backfill` are excluded
+- Recent jobs also drop any row whose notes start with `backfill`
+- Attention items with `source=backfill_parked` and parked Amazon identity verification are excluded
+- Response header: `Cache-Control: no-store`
