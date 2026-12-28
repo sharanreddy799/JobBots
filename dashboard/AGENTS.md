@@ -74,7 +74,7 @@ Rules:
 
 EarlySignal telemetry is computed from `jobs.detected_at`, `jobs.updated_at`, and `jobs.status`. There is no `created_at` column. `searching` means a job is currently `new`, was detected in the last 15 minutes, or was claimed in the last 15 minutes. Stale `claimed` rows do not keep the radar active.
 
-UI expectations: Linear cockpit. On `lg` and wider the page is a single non-scrolling screen (`h-dvh overflow-hidden`). Mobile may scroll. Keep the main view calm: hover tooltips for KPIs/charts, click a row to open the detail inspector. Follow [`DESIGN.md`](DESIGN.md).
+UI expectations: Linear cockpit. On `lg` and wider the page is a single non-scrolling screen (`h-dvh overflow-hidden`). Mobile may scroll. Keep the main view calm: hover tooltips for KPIs/charts, click a row to open the detail inspector. Changing the date range shows a loading state until the new snapshot arrives, and stale in-flight responses must not replace the latest range. Follow [`DESIGN.md`](DESIGN.md).
 
 ## Design system
 
