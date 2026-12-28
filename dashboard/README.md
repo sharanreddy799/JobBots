@@ -2,7 +2,7 @@
 
 Live, mobile-friendly metrics for JobBots. The browser talks only to this app. The server queries Supabase and never exposes `SUPABASE_API_KEY`.
 
-Agent maintenance notes: [`AGENTS.md`](AGENTS.md).
+Agent maintenance notes: [`AGENTS.md`](AGENTS.md). Visual source of truth: [`DESIGN.md`](DESIGN.md).
 
 ## Local run
 

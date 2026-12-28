@@ -1,6 +1,6 @@
 # JobBots Metrics Dashboard — agent context
 
-Read this before changing the live metrics dashboard. Human setup notes also live in [`README.md`](README.md). Metric rules match the snapshot script that previously powered the JobBots Live Metrics page.
+Read this before changing the live metrics dashboard. Human setup notes also live in [`README.md`](README.md). Visual rules live in [`DESIGN.md`](DESIGN.md). Metric rules match the snapshot script that previously powered the JobBots Live Metrics page.
 
 Work on monthly branch `month-2026-12`. Open pull requests against `month-2026-12`. Do not target or push dashboard work to `main`.
 
@@ -61,7 +61,28 @@ Rules:
 9. Exclude parked Amazon identity items: blob of `id`, `company`, `summary`, `question`, `source` contains `amazon` and (`identity` or `verification` or `parked`).
 10. KPI daily counts still include submitted/skipped/failed rows whose notes start with `backfill`, unless they were already dropped as held parked backfill. Recent jobs hide those backfill rows.
 
-UI expectations: header with live “Updated at … PT”, Refresh, optional 60s auto-refresh, filterable/searchable recent jobs, attention section only when non-empty, phone and desktop layouts, light/dark friendly.
+UI expectations: header with live “Updated at … PT”, Refresh, optional 60s auto-refresh, filterable/searchable recent jobs, attention section only when non-empty, phone and desktop layouts.
+
+## Design system
+
+Mandatory. Before changing components or styles, read [`DESIGN.md`](DESIGN.md).
+
+The dashboard follows the Ramp DESIGN.md Pro analysis from `VoltAgent/awesome-design-md`:
+
+- Surfaces: white `#ffffff` and warm stone `#f4f2f0`
+- Hairlines: `#d2cecb` and `#dfdddb`
+- Ink: near-black `#0c0a08`; secondary charcoal `#1a1919`
+- Primary action: rationed acid-lime `#e4f222`
+- Type: regular-weight grotesque; metrics use `tabular-nums`
+
+Anti-AI-slop guardrails for every future dashboard edit:
+
+- No generic dark-slate/indigo glowing cards
+- No decorative gradients or glow blurs
+- No emoji icons
+- No pill-badge overload
+- No unnecessary uppercase eyebrows or filler copy
+- Always check `dashboard/DESIGN.md` before changing components or styles
 
 ## CI and Vercel
 
