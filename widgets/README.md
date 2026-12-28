@@ -1,6 +1,6 @@
 # JobBots widgets
 
-Glanceable JobBots metrics on iPhone, the Mac desktop, and the Mac menu bar. Both clients read the public dashboard API:
+Agent maintenance notes: [`AGENTS.md`](AGENTS.md). Glanceable JobBots metrics on iPhone, the Mac desktop, and the Mac menu bar. Both clients read the public dashboard API:
 
 `https://jobbots-dashboard.vercel.app/api/metrics?range=7d`
 
