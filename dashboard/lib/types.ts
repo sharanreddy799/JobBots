@@ -42,12 +42,28 @@ export type SkipReason = {
   count: number;
 };
 
+export type LaneBucket = {
+  lane: string;
+  label: string;
+  submitted: number;
+  skipped: number;
+  failed: number;
+  median_latency_min: number;
+};
+
+export type LatencyBucket = {
+  id: string;
+  label: string;
+  count: number;
+};
+
 export type RecentJob = {
   company: string;
   title: string;
   status: string;
   ats: string;
   location: string;
+  lane: string;
   detected_pt: string;
   submitted_pt: string;
   updated_pt: string;
@@ -80,8 +96,11 @@ export type MetricsSnapshot = {
   kpis: MetricsKpis;
   daily: DailyBucket[];
   skip_reasons: SkipReason[];
+  lanes: LaneBucket[];
+  latency_buckets: LatencyBucket[];
   recent_jobs: RecentJob[];
   attention_items: AttentionItem[];
+  source?: "live" | "fixture";
 };
 
 export type MetricsError = {

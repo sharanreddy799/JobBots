@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { fixtureDashboardRows } from "@/lib/fixture";
 import { buildMetricsSnapshot } from "@/lib/metrics";
 import { fetchDashboardRows, supabaseApiKey } from "@/lib/supabase";
 
@@ -9,6 +10,12 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET() {
   if (!supabaseApiKey()) {
+    if (process.env.NODE_ENV !== "production") {
+      const now = new Date();
+      const { jobs, attention } = fixtureDashboardRows(now);
+      const snapshot = buildMetricsSnapshot(jobs, attention, now);
+      return NextResponse.json({ ...snapshot, source: "fixture" }, { headers: NO_STORE });
+    }
     return NextResponse.json(
       {
         error: "SUPABASE_API_KEY is missing. Set it in the server environment (Vercel project settings or dashboard/.env.local).",

@@ -3,6 +3,8 @@ import type {
   AttentionRow,
   DailyBucket,
   JobRow,
+  LaneBucket,
+  LatencyBucket,
   MetricsSnapshot,
   RecentJob,
   SkipReason,
@@ -38,6 +40,15 @@ const BUCKETS: Array<[string, RegExp]> = [
 ];
 
 const BUCKET_ORDER = [...BUCKETS.map(([name]) => name), "Other"];
+
+const LANE_ORDER = ["tsenta", "applyengine", "unassigned"];
+
+const LATENCY_BUCKETS: Array<{ id: string; label: string; max: number }> = [
+  { id: "under_15", label: "< 15 min", max: 15 },
+  { id: "15_60", label: "15–60 min", max: 60 },
+  { id: "1_4h", label: "1–4 hr", max: 240 },
+  { id: "over_4h", label: "4 hr+", max: Number.POSITIVE_INFINITY },
+];
 
 export function parseTs(value: string | null | undefined): Date | null {
   if (!value || typeof value !== "string") return null;
@@ -128,6 +139,27 @@ export function bucketSkipReason(job: JobRow): string {
     if (rx.test(text)) return name;
   }
   return "Other";
+}
+
+export function laneOf(job: JobRow): string {
+  const owner = (job.owner || "").trim().toLowerCase();
+  if (owner === "tsenta" || owner === "tsentabot") return "tsenta";
+  if (owner === "applyengine") return "applyengine";
+  return owner || "unassigned";
+}
+
+export function laneLabel(lane: string): string {
+  if (lane === "tsenta") return "Tsenta";
+  if (lane === "applyengine") return "ApplyEngine";
+  if (lane === "unassigned") return "Unassigned";
+  return lane;
+}
+
+function latencyBucketId(minutes: number): string {
+  for (const bucket of LATENCY_BUCKETS) {
+    if (minutes < bucket.max) return bucket.id;
+  }
+  return "over_4h";
 }
 
 export function eventTime(job: JobRow): Date | null {
@@ -242,6 +274,31 @@ export function buildMetricsSnapshot(
   const submitted7d = last7.reduce((sum, day) => sum + (dailyMap.get(day)?.submitted ?? 0), 0);
 
   const latencies: number[] = [];
+  const latencyCounts = new Map<string, number>(LATENCY_BUCKETS.map((bucket) => [bucket.id, 0]));
+  const laneMap = new Map<
+    string,
+    { submitted: number; skipped: number; failed: number; latencies: number[] }
+  >();
+
+  function laneStats(lane: string) {
+    const existing = laneMap.get(lane);
+    if (existing) return existing;
+    const created = { submitted: 0, skipped: 0, failed: 0, latencies: [] as number[] };
+    laneMap.set(lane, created);
+    return created;
+  }
+
+  for (const job of jobs) {
+    const status = job.status;
+    if (status !== "submitted" && status !== "skipped" && status !== "failed") continue;
+    const time = eventTime(job);
+    if (!time) continue;
+    const day = ptDateKey(time);
+    if (day < windowStart || day > today) continue;
+    const stats = laneStats(laneOf(job));
+    stats[status] += 1;
+  }
+
   for (const job of jobs) {
     if (job.status !== "submitted") continue;
     const applied = parseTs(job.applied_at);
@@ -249,9 +306,39 @@ export function buildMetricsSnapshot(
     const day = ptDateKey(applied);
     if (day < windowStart || day > today) continue;
     const latency = latencyMin(job);
-    if (latency !== null) latencies.push(latency);
+    if (latency !== null) {
+      latencies.push(latency);
+      const bucketId = latencyBucketId(latency);
+      latencyCounts.set(bucketId, (latencyCounts.get(bucketId) ?? 0) + 1);
+      laneStats(laneOf(job)).latencies.push(latency);
+    }
   }
   const medianLatency = latencies.length ? Math.round((median(latencies) ?? 0) * 10) / 10 : -1;
+
+  const lanes: LaneBucket[] = [...laneMap.entries()]
+    .map(([lane, stats]) => ({
+      lane,
+      label: laneLabel(lane),
+      submitted: stats.submitted,
+      skipped: stats.skipped,
+      failed: stats.failed,
+      median_latency_min: stats.latencies.length
+        ? Math.round((median(stats.latencies) ?? 0) * 10) / 10
+        : -1,
+    }))
+    .sort((a, b) => {
+      const left = LANE_ORDER.indexOf(a.lane);
+      const right = LANE_ORDER.indexOf(b.lane);
+      const leftRank = left === -1 ? LANE_ORDER.length : left;
+      const rightRank = right === -1 ? LANE_ORDER.length : right;
+      return leftRank - rightRank || a.label.localeCompare(b.label);
+    });
+
+  const latency_buckets: LatencyBucket[] = LATENCY_BUCKETS.map((bucket) => ({
+    id: bucket.id,
+    label: bucket.label,
+    count: latencyCounts.get(bucket.id) ?? 0,
+  }));
 
   const reasonCounts = new Map<string, number>();
   for (const job of jobs) {
@@ -297,6 +384,7 @@ export function buildMetricsSnapshot(
       status,
       ats: job.ats || "",
       location: clean(job.location || "", 60),
+      lane: laneOf(job),
       detected_pt: fmtPt(detected),
       submitted_pt: fmtPt(submitted),
       updated_pt: fmtPt(updated),
@@ -334,7 +422,10 @@ export function buildMetricsSnapshot(
     },
     daily,
     skip_reasons: skipReasons,
+    lanes,
+    latency_buckets,
     recent_jobs: recentJobs,
     attention_items: attentionItems,
+    source: "live",
   };
 }
