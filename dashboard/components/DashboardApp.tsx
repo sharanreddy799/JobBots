@@ -5,7 +5,7 @@ import { DailyVolumeChart } from "@/components/DailyVolumeChart";
 import { DetailDrawer, type InspectTarget } from "@/components/DetailDrawer";
 import { EarlySignalRadar } from "@/components/EarlySignalRadar";
 import { MixBars } from "@/components/MixBars";
-import { laneLabel } from "@/lib/metrics";
+import { filterScopeHint, laneLabel, rangeDisplayLabel, submittedKpiDisplay } from "@/lib/metrics";
 import type { MetricsError, MetricsRange, MetricsSnapshot, RecentJob } from "@/lib/types";
 
 const RANGES: MetricsRange[] = ["7d", "14d", "30d", "90d", "all"];
@@ -109,6 +109,9 @@ export function DashboardApp() {
   const jobs = data?.recent_jobs ?? [];
   const feed = data?.feed ?? { page: 1, page_size: PAGE_SIZE, total: 0, total_pages: 1 };
   const atsOptions = data?.ats_options ?? [];
+  const scopeHint = filterScopeHint({ lane, ats, q: query });
+  const submittedKpi = data ? submittedKpiDisplay(data, { range, lane, ats, q: query }) : null;
+  const rangeLabel = data ? rangeDisplayLabel(data.range) : rangeDisplayLabel(range);
 
   const laneItems = useMemo(
     () =>
@@ -186,27 +189,38 @@ export function DashboardApp() {
             <Kpi
               label="Submitted today"
               value={String(data.kpis.submitted_today)}
-              tip={`${data.today_date_pt} PT · ${data.kpis.submitted_today} submitted`}
+              tip={[`${data.today_date_pt} PT · ${data.kpis.submitted_today} submitted`, scopeHint]
+                .filter(Boolean)
+                .join(" · ")}
             />
             <Kpi
               label="Skipped today"
               value={String(data.kpis.skipped_today)}
-              tip={`${data.kpis.skipped_today} skipped on ${data.today_date_pt}`}
+              tip={[`${data.kpis.skipped_today} skipped on ${data.today_date_pt}`, scopeHint]
+                .filter(Boolean)
+                .join(" · ")}
             />
             <Kpi
               label="Failed today"
               value={String(data.kpis.failed_today)}
-              tip={`${data.kpis.failed_today} failed on ${data.today_date_pt}`}
+              tip={[`${data.kpis.failed_today} failed on ${data.today_date_pt}`, scopeHint]
+                .filter(Boolean)
+                .join(" · ")}
             />
             <Kpi
-              label="Submitted 7d"
-              value={String(data.kpis.submitted_7d)}
-              tip="Rolling 7 PT days, independent of the selected range"
+              label={submittedKpi?.label ?? `Submitted · ${rangeLabel}`}
+              value={submittedKpi?.value ?? String(data.kpis.submitted_in_range)}
+              tip={submittedKpi?.tip ?? `${data.kpis.submitted_in_range} submitted in ${rangeLabel}`}
             />
             <Kpi
               label="Median latency"
               value={formatLatency(data.kpis.median_latency_min)}
-              tip={`Post → apply ${formatLatency(data.kpis.median_latency_min)} · exact post ${formatLatency(data.kpis.median_exact_post_latency_min)} · Detect → apply ${formatLatency(data.kpis.median_detect_latency_min)} · ${data.range}`}
+              tip={[
+                `Post → apply ${formatLatency(data.kpis.median_latency_min)} · exact post ${formatLatency(data.kpis.median_exact_post_latency_min)} · Detect → apply ${formatLatency(data.kpis.median_detect_latency_min)} · ${rangeLabel}`,
+                scopeHint,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             />
             <Kpi
               label="Attention"
@@ -222,6 +236,7 @@ export function DashboardApp() {
                   <h2 className="pane-title">Volume · {data.range === "all" ? "All history" : data.range}</h2>
                   <span className="header-meta tabular">
                     Applied {data.applied_in_range} · Traction {data.traction_in_range}
+                    {scopeHint ? ` · ${scopeHint}` : ""}
                   </span>
                 </div>
                 <DailyVolumeChart
@@ -234,12 +249,17 @@ export function DashboardApp() {
                 <section className="pane">
                   <div className="pane-head">
                     <h2 className="pane-title">Lane mix</h2>
+                    {scopeHint ? <span className="header-meta">{scopeHint}</span> : null}
                   </div>
                   <MixBars items={laneItems} />
                 </section>
                 <section className="pane">
                   <div className="pane-head">
                     <h2 className="pane-title">Post → apply</h2>
+                    <span className="header-meta tabular">
+                      {rangeLabel}
+                      {scopeHint ? ` · ${scopeHint}` : ""}
+                    </span>
                   </div>
                   <MixBars items={latencyItems} />
                 </section>
