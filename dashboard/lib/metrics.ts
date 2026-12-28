@@ -428,6 +428,49 @@ export function buildEarlySignal(rawJobs: JobRow[], now: Date = new Date()): Ear
   };
 }
 
+export function rangeDisplayLabel(range: MetricsRange): string {
+  return range === "all" ? "All" : range;
+}
+
+export function filterScopeHint(query: Pick<MetricsQuery, "lane" | "ats" | "q"> = {}): string {
+  const parts: string[] = [];
+  const lane = (query.lane || "all").trim().toLowerCase();
+  const ats = (query.ats || "all").trim().toLowerCase();
+  const needle = (query.q || "").trim();
+  if (lane && lane !== "all") parts.push(laneLabel(lane));
+  if (ats && ats !== "all") parts.push(ats);
+  if (needle) parts.push(`"${needle}"`);
+  return parts.length ? `Filtered to ${parts.join(" · ")}` : "";
+}
+
+export function submittedKpiDisplay(
+  snapshot: MetricsSnapshot,
+  query: MetricsQuery = {},
+): { label: string; value: string; tip: string } {
+  const range = snapshot.range;
+  const count = snapshot.kpis.submitted_in_range;
+  const windowLabel = range === "all" ? "all history" : `the last ${range}`;
+  const hint = filterScopeHint(query);
+  return {
+    label: `Submitted · ${rangeDisplayLabel(range)}`,
+    value: String(count),
+    tip: [`${count} submitted in ${windowLabel}`, hint].filter(Boolean).join(" · "),
+  };
+}
+
+export function matchesScope(job: JobRow, query: MetricsQuery): boolean {
+  const lane = (query.lane || "all").toLowerCase();
+  const ats = (query.ats || "all").toLowerCase();
+  const needle = (query.q || "").trim().toLowerCase();
+  if (lane !== "all" && laneOf(job) !== lane) return false;
+  if (ats !== "all" && (job.ats || "").toLowerCase() !== ats) return false;
+  if (!needle) return true;
+  return [job.company, job.title, job.ats, job.notes, job.location, job.status, laneOf(job)]
+    .join(" ")
+    .toLowerCase()
+    .includes(needle);
+}
+
 function matchesFeed(
   job: RecentJob,
   query: MetricsQuery,
@@ -461,6 +504,7 @@ export function buildMetricsSnapshot(
   const today = ptDateKey(now);
   const range = parseRange(query.range);
   const jobs = rawJobs.filter((job) => !isBackfillParked(job));
+  const scopedJobs = jobs.filter((job) => matchesScope(job, query));
   const attentionRows = rawAttention.filter((item) => !isExcludedAttention(item));
 
   const dayCount = rangeDayCount(range, jobs, today);
@@ -471,7 +515,7 @@ export function buildMetricsSnapshot(
   }
   const windowStart = days[0] ?? today;
 
-  for (const job of jobs) {
+  for (const job of scopedJobs) {
     const status = job.status;
     if (status !== "submitted" && status !== "skipped" && status !== "failed") continue;
     const time = eventTime(job);
@@ -513,6 +557,7 @@ export function buildMetricsSnapshot(
   const todayCounts = dailyMap.get(today) ?? { submitted: 0, skipped: 0, failed: 0, traction: 0 };
   const last7 = Array.from({ length: 7 }, (_, index) => addDays(today, index - 6));
   const submitted7d = last7.reduce((sum, day) => sum + (dailyMap.get(day)?.submitted ?? 0), 0);
+  const submittedInRange = appliedInRange;
 
   const latencies: number[] = [];
   const detectLatencies: number[] = [];
@@ -531,7 +576,7 @@ export function buildMetricsSnapshot(
     return created;
   }
 
-  for (const job of jobs) {
+  for (const job of scopedJobs) {
     const status = job.status;
     if (status !== "submitted" && status !== "skipped" && status !== "failed") continue;
     const time = eventTime(job);
@@ -542,7 +587,7 @@ export function buildMetricsSnapshot(
     stats[status] += 1;
   }
 
-  for (const job of jobs) {
+  for (const job of scopedJobs) {
     if (job.status !== "submitted") continue;
     const applied = parseTs(job.applied_at);
     if (!applied) continue;
@@ -595,7 +640,7 @@ export function buildMetricsSnapshot(
   }));
 
   const reasonCounts = new Map<string, number>();
-  for (const job of jobs) {
+  for (const job of scopedJobs) {
     if (job.status !== "skipped" && job.status !== "failed") continue;
     const time = eventTime(job);
     if (!time) continue;
@@ -695,6 +740,7 @@ export function buildMetricsSnapshot(
       skipped_today: todayCounts.skipped,
       failed_today: todayCounts.failed,
       submitted_7d: submitted7d,
+      submitted_in_range: submittedInRange,
       median_latency_min: medianLatency,
       median_detect_latency_min: medianDetectLatency,
       median_exact_post_latency_min: medianExactPostLatency,

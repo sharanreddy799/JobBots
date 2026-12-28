@@ -93,6 +93,7 @@ export type MetricsKpis = {
   skipped_today: number;
   failed_today: number;
   submitted_7d: number;
+  submitted_in_range: number;
   median_latency_min: number;
   median_detect_latency_min: number;
   median_exact_post_latency_min: number;

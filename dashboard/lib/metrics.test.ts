@@ -3,6 +3,7 @@ import {
   bucketSkipReason,
   buildEarlySignal,
   buildMetricsSnapshot,
+  filterScopeHint,
   isBackfill,
   isBackfillParked,
   isParkedAmazonAttention,
@@ -12,6 +13,7 @@ import {
   postedPrecision,
   primaryLatency,
   ptDateKey,
+  submittedKpiDisplay,
 } from "./metrics";
 import type { AttentionRow, JobRow } from "./types";
 
@@ -655,5 +657,138 @@ describe("volume traction", () => {
     expect(all.traction_in_range).toBe(1);
     expect(all.daily.reduce((sum, bucket) => sum + bucket.traction, 0)).toBe(1);
     expect(all.applied_in_range).toBe(100);
+  });
+});
+
+describe("range- and filter-aware submitted KPI", () => {
+  const jobs: JobRow[] = [
+    job({
+      fingerprint: "today-tsenta-gh",
+      owner: "tsenta",
+      ats: "greenhouse",
+      company: "Stripe",
+      applied_at: "2026-12-28T18:10:00.000Z",
+      updated_at: "2026-12-28T18:10:00.000Z",
+      detected_at: "2026-12-28T18:00:00.000Z",
+      posted_at: "2026-12-28T17:00:00.000Z",
+    }),
+    job({
+      fingerprint: "today-apply-lever",
+      owner: "applyengine",
+      ats: "lever",
+      company: "Plaid",
+      applied_at: "2026-12-28T17:10:00.000Z",
+      updated_at: "2026-12-28T17:10:00.000Z",
+      detected_at: "2026-12-28T16:00:00.000Z",
+      posted_at: "2026-12-28T16:40:00.000Z",
+    }),
+    job({
+      fingerprint: "day-10-tsenta",
+      owner: "tsenta",
+      ats: "greenhouse",
+      company: "Vercel",
+      applied_at: "2026-12-18T18:20:00.000Z",
+      updated_at: "2026-12-18T18:20:00.000Z",
+      detected_at: "2026-12-18T18:00:00.000Z",
+      posted_at: "2026-12-18T16:00:00.000Z",
+    }),
+    job({
+      fingerprint: "day-20-apply",
+      owner: "applyengine",
+      ats: "lever",
+      company: "Notion",
+      applied_at: "2026-12-08T18:20:00.000Z",
+      updated_at: "2026-12-08T18:20:00.000Z",
+      detected_at: "2026-12-08T18:00:00.000Z",
+      posted_at: "2026-12-08T14:00:00.000Z",
+    }),
+    job({
+      fingerprint: "skip-today-tsenta",
+      owner: "tsenta",
+      ats: "greenhouse",
+      company: "Linear",
+      status: "skipped",
+      applied_at: null,
+      notes: "does not sponsor visas",
+      updated_at: "2026-12-28T16:00:00.000Z",
+      detected_at: "2026-12-28T15:50:00.000Z",
+    }),
+    job({
+      fingerprint: "fail-day-10-apply",
+      owner: "applyengine",
+      ats: "lever",
+      company: "Datadog",
+      status: "failed",
+      applied_at: null,
+      notes: "login required",
+      updated_at: "2026-12-18T15:00:00.000Z",
+      detected_at: "2026-12-18T14:50:00.000Z",
+    }),
+  ];
+
+  it("counts submitted_in_range for 7d, 14d, 30d, and all", () => {
+    const week = buildMetricsSnapshot(jobs, [], NOW, { range: "7d" });
+    const twoWeeks = buildMetricsSnapshot(jobs, [], NOW, { range: "14d" });
+    const month = buildMetricsSnapshot(jobs, [], NOW, { range: "30d" });
+    const all = buildMetricsSnapshot(jobs, [], NOW, { range: "all" });
+
+    expect(week.kpis.submitted_in_range).toBe(2);
+    expect(twoWeeks.kpis.submitted_in_range).toBe(3);
+    expect(month.kpis.submitted_in_range).toBe(4);
+    expect(all.kpis.submitted_in_range).toBe(4);
+    expect(week.kpis.submitted_7d).toBe(2);
+    expect(twoWeeks.kpis.submitted_7d).toBe(2);
+    expect(month.applied_in_range).toBe(4);
+  });
+
+  it("updates submitted_in_range when lane or ATS filters change", () => {
+    const tsenta = buildMetricsSnapshot(jobs, [], NOW, { range: "30d", lane: "tsenta" });
+    const lever = buildMetricsSnapshot(jobs, [], NOW, { range: "30d", ats: "lever" });
+    const search = buildMetricsSnapshot(jobs, [], NOW, { range: "30d", q: "plaid" });
+
+    expect(tsenta.kpis.submitted_in_range).toBe(2);
+    expect(lever.kpis.submitted_in_range).toBe(2);
+    expect(search.kpis.submitted_in_range).toBe(1);
+    expect(tsenta.kpis.submitted_today).toBe(1);
+    expect(lever.kpis.submitted_today).toBe(1);
+  });
+
+  it("labels the submitted KPI with the active range and filtered count", () => {
+    const week = buildMetricsSnapshot(jobs, [], NOW, { range: "7d" });
+    const month = buildMetricsSnapshot(jobs, [], NOW, { range: "30d", lane: "applyengine", ats: "lever" });
+    const all = buildMetricsSnapshot(jobs, [], NOW, { range: "all" });
+
+    expect(submittedKpiDisplay(week, { range: "7d" })).toMatchObject({
+      label: "Submitted · 7d",
+      value: "2",
+    });
+    expect(submittedKpiDisplay(month, { range: "30d", lane: "applyengine", ats: "lever" })).toMatchObject({
+      label: "Submitted · 30d",
+      value: "2",
+    });
+    expect(submittedKpiDisplay(all, { range: "all" }).label).toBe("Submitted · All");
+    expect(submittedKpiDisplay(month, { range: "30d", lane: "applyengine", ats: "lever" }).tip).toContain(
+      "ApplyEngine",
+    );
+    expect(submittedKpiDisplay(month, { range: "30d", lane: "applyengine", ats: "lever" }).tip).toContain("lever");
+  });
+
+  it("updates range-scoped charts and today KPIs when lane or ATS filters change", () => {
+    const unfiltered = buildMetricsSnapshot(jobs, [], NOW, { range: "14d" });
+    const tsenta = buildMetricsSnapshot(jobs, [], NOW, { range: "14d", lane: "tsenta" });
+    const lever = buildMetricsSnapshot(jobs, [], NOW, { range: "14d", ats: "lever" });
+
+    expect(unfiltered.applied_in_range).toBe(3);
+    expect(tsenta.applied_in_range).toBe(2);
+    expect(lever.applied_in_range).toBe(1);
+    expect(tsenta.daily.find((day) => day.date === "2026-12-28")?.submitted).toBe(1);
+    expect(lever.lanes.map((lane) => lane.lane)).toEqual(["applyengine"]);
+    expect(tsenta.skip_reasons.map((reason) => reason.reason)).toEqual(["No Sponsorship"]);
+    expect(lever.skip_reasons.map((reason) => reason.reason)).toEqual(["Account Required"]);
+    expect(tsenta.kpis.skipped_today).toBe(1);
+    expect(lever.kpis.failed_today).toBe(0);
+    expect(lever.kpis.median_latency_min).not.toBe(unfiltered.kpis.median_latency_min);
+    expect(filterScopeHint({ lane: "tsenta", ats: "greenhouse" })).toContain("Tsenta");
+    expect(filterScopeHint({ lane: "tsenta", ats: "greenhouse" })).toContain("greenhouse");
   });
 });
