@@ -2,7 +2,7 @@
 
 Live, mobile-friendly metrics for JobBots. The browser talks only to this app. The server queries Supabase and never exposes `SUPABASE_API_KEY`.
 
-Agent maintenance notes: [`AGENTS.md`](AGENTS.md). Visual source of truth: [`DESIGN.md`](DESIGN.md). Follow that file for color, type, spacing, and component treatment.
+Agent maintenance notes: [`AGENTS.md`](AGENTS.md). Visual source of truth: [`DESIGN.md`](DESIGN.md) (Linear). Desktop is a single-screen cockpit; details open on hover or click.
 
 ## Local run
 
@@ -50,7 +50,7 @@ The `/api/metrics` snapshot follows `dashboard_snapshot.py`:
 
 - Tables: `jobs`, `attention_items`
 - Dates bucketed in `America/Los_Angeles` (PT)
-- Median detect → submit latency over submissions in the last 14 PT days
+- Median post → apply latency over submissions in the selected range, with detect → apply kept as the secondary metric
 - Skip / block reasons grouped with the same regex buckets
 - Lane throughput grouped from `jobs.owner` (`tsenta`, `applyengine`, or unassigned)
 - Historical `held` jobs whose notes start with `backfill` are excluded
@@ -58,4 +58,6 @@ The `/api/metrics` snapshot follows `dashboard_snapshot.py`:
 - Attention items with `source=backfill_parked` and parked Amazon identity verification are excluded
 - Response header: `Cache-Control: no-store`
 
-Existing snapshot fields are unchanged. The payload also includes `lanes`, `latency_buckets`, `recent_jobs[].lane`, and `source` (`live` or `fixture`).
+Existing snapshot fields are unchanged. The payload also includes `lanes`, `latency_buckets`, `recent_jobs[].lane`, `range`, `feed`, `ats_options`, `early_signal`, and `source` (`live` or `fixture`).
+
+Query params: `range` (`7d` \| `14d` \| `30d` \| `90d` \| `all`), `page`, `pageSize`, `status`, `lane`, `ats`, `q`. Default range is `14d`.

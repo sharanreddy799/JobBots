@@ -1,8 +1,9 @@
 import type { AttentionRow, JobRow } from "./types";
-import { windowStartUtcIso } from "./metrics";
+import { DAYS, RANGE_DAYS, parseRange, windowStartUtcIso } from "./metrics";
+import type { MetricsRange } from "./types";
 
 const JOB_COLUMNS =
-  "fingerprint,company,title,status,ats,location,detected_at,applied_at,updated_at,posted_at,owner,notes,apply_url";
+  "fingerprint,company,title,status,ats,location,detected_at,applied_at,updated_at,posted_at,posted_at_precision,owner,notes,apply_url";
 const ATTENTION_COLUMNS =
   "id,kind,company,summary,question,status,needs_sai,source,resume_state,updated_at";
 
@@ -43,7 +44,19 @@ export async function fetchAll<T>(path: string, key: string): Promise<T[]> {
   }
 }
 
-export async function fetchDashboardRows(now: Date = new Date()): Promise<{
+function jobsPath(range: MetricsRange, now: Date): string {
+  if (range === "all") {
+    return `/jobs?select=${JOB_COLUMNS}&order=updated_at.desc`;
+  }
+  const days = RANGE_DAYS[range] ?? DAYS;
+  const since = encodeURIComponent(windowStartUtcIso(now, days));
+  return `/jobs?select=${JOB_COLUMNS}&or=(detected_at.gte.${since},updated_at.gte.${since},applied_at.gte.${since})&order=updated_at.desc`;
+}
+
+export async function fetchDashboardRows(
+  now: Date = new Date(),
+  range: MetricsRange = "14d",
+): Promise<{
   jobs: JobRow[];
   attention: AttentionRow[];
 }> {
@@ -51,10 +64,11 @@ export async function fetchDashboardRows(now: Date = new Date()): Promise<{
   if (!key) {
     throw new Error("SUPABASE_API_KEY not set");
   }
-  const since = encodeURIComponent(windowStartUtcIso(now));
-  const [jobs, attention] = await Promise.all([
+  const parsed = parseRange(range);
+  const [windowJobs, openJobs, attention] = await Promise.all([
+    fetchAll<JobRow>(jobsPath(parsed, now), key),
     fetchAll<JobRow>(
-      `/jobs?select=${JOB_COLUMNS}&or=(detected_at.gte.${since},updated_at.gte.${since},applied_at.gte.${since})&order=updated_at.desc`,
+      `/jobs?select=${JOB_COLUMNS}&status=in.(new,claimed)&order=updated_at.desc`,
       key,
     ),
     fetchAll<AttentionRow>(
@@ -62,5 +76,9 @@ export async function fetchDashboardRows(now: Date = new Date()): Promise<{
       key,
     ),
   ]);
-  return { jobs, attention };
+  const byId = new Map<string, JobRow>();
+  for (const job of [...windowJobs, ...openJobs]) {
+    byId.set(job.fingerprint, job);
+  }
+  return { jobs: [...byId.values()], attention };
 }

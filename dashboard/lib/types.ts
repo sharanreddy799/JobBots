@@ -11,6 +11,7 @@ export type JobRow = {
   applied_at: string | null;
   updated_at: string | null;
   posted_at: string | null;
+  posted_at_precision?: string | null;
   owner: string | null;
   notes: string | null;
   apply_url: string | null;
@@ -65,9 +66,14 @@ export type RecentJob = {
   location: string;
   lane: string;
   detected_pt: string;
+  posted_pt: string;
   submitted_pt: string;
   updated_pt: string;
   latency_min: number;
+  latency_source: "post" | "detect" | "none";
+  post_to_apply_min: number | null;
+  detect_to_apply_min: number | null;
+  posted_precision: "exact" | "day" | null;
   reason: string;
   url: string;
   is_today: boolean;
@@ -87,12 +93,42 @@ export type MetricsKpis = {
   failed_today: number;
   submitted_7d: number;
   median_latency_min: number;
+  median_detect_latency_min: number;
+  median_exact_post_latency_min: number;
   open_attention_count: number;
+};
+
+export type MetricsRange = "7d" | "14d" | "30d" | "90d" | "all";
+
+export type EarlySignal = {
+  active: boolean;
+  state: "searching" | "watching";
+  last_signal_at_pt: string;
+  active_count: number;
+  recent_15m_count: number;
+};
+
+export type FeedPage = {
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+};
+
+export type MetricsQuery = {
+  range?: MetricsRange;
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  lane?: string;
+  ats?: string;
+  q?: string;
 };
 
 export type MetricsSnapshot = {
   updated_at_pt: string;
   today_date_pt: string;
+  range: MetricsRange;
   kpis: MetricsKpis;
   daily: DailyBucket[];
   skip_reasons: SkipReason[];
@@ -100,6 +136,9 @@ export type MetricsSnapshot = {
   latency_buckets: LatencyBucket[];
   recent_jobs: RecentJob[];
   attention_items: AttentionItem[];
+  feed: FeedPage;
+  ats_options: string[];
+  early_signal: EarlySignal;
   source?: "live" | "fixture";
 };
 

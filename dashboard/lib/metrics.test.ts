@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   bucketSkipReason,
+  buildEarlySignal,
   buildMetricsSnapshot,
   isBackfill,
   isBackfillParked,
   isParkedAmazonAttention,
   latencyMin,
   median,
+  postToApplyMin,
+  postedPrecision,
+  primaryLatency,
   ptDateKey,
 } from "./metrics";
 import type { AttentionRow, JobRow } from "./types";
@@ -24,6 +28,7 @@ function job(partial: Partial<JobRow> & Pick<JobRow, "fingerprint">): JobRow {
     applied_at: "2026-12-28T18:12:00.000Z",
     updated_at: "2026-12-28T18:12:00.000Z",
     posted_at: "2026-12-28T17:00:00.000Z",
+    posted_at_precision: "exact",
     owner: "tsenta",
     notes: "",
     apply_url: "https://example.com/job",
@@ -200,7 +205,8 @@ describe("buildMetricsSnapshot", () => {
     expect(snap.kpis.skipped_today).toBe(1);
     expect(snap.kpis.failed_today).toBe(1);
     expect(snap.kpis.submitted_7d).toBe(4);
-    expect(snap.kpis.median_latency_min).toBe(15);
+    expect(snap.kpis.median_latency_min).toBe(25);
+    expect(snap.kpis.median_detect_latency_min).toBe(15);
     expect(snap.kpis.open_attention_count).toBe(1);
     expect(snap.daily).toHaveLength(14);
     expect(snap.daily[13]).toMatchObject({
@@ -259,7 +265,7 @@ describe("buildMetricsSnapshot", () => {
         submitted: 1,
         skipped: 0,
         failed: 0,
-        median_latency_min: 10,
+        median_latency_min: 70,
       },
       {
         lane: "applyengine",
@@ -267,7 +273,7 @@ describe("buildMetricsSnapshot", () => {
         submitted: 1,
         skipped: 0,
         failed: 0,
-        median_latency_min: 120,
+        median_latency_min: 60,
       },
       {
         lane: "unassigned",
@@ -278,13 +284,12 @@ describe("buildMetricsSnapshot", () => {
         median_latency_min: -1,
       },
     ]);
-    expect(snap.recent_jobs.find((row) => row.company === "Acme" && row.latency_min === 120)?.lane).toBe(
-      "applyengine",
-    );
+    expect(snap.recent_jobs.find((row) => row.lane === "applyengine")?.latency_min).toBe(60);
+    expect(snap.recent_jobs.find((row) => row.lane === "applyengine")?.detect_to_apply_min).toBe(120);
     expect(snap.latency_buckets).toEqual([
-      { id: "under_15", label: "< 15 min", count: 1 },
+      { id: "under_15", label: "< 15 min", count: 0 },
       { id: "15_60", label: "15–60 min", count: 0 },
-      { id: "1_4h", label: "1–4 hr", count: 1 },
+      { id: "1_4h", label: "1–4 hr", count: 2 },
       { id: "over_4h", label: "4 hr+", count: 0 },
     ]);
   });
@@ -295,6 +300,7 @@ describe("buildMetricsSnapshot", () => {
         job({
           fingerprint: "no-detect",
           detected_at: null,
+          posted_at: null,
           applied_at: "2026-12-28T18:10:00.000Z",
         }),
       ],
@@ -302,5 +308,180 @@ describe("buildMetricsSnapshot", () => {
       NOW,
     );
     expect(snap.kpis.median_latency_min).toBe(-1);
+  });
+
+  it("honors a 7-day range and paginates the applications feed", () => {
+    const jobs: JobRow[] = Array.from({ length: 5 }, (_, index) =>
+      job({
+        fingerprint: `page-${index}`,
+        company: `Co ${index}`,
+        detected_at: `2026-12-28T1${index}:00:00.000Z`,
+        applied_at: `2026-12-28T1${index}:10:00.000Z`,
+        updated_at: `2026-12-28T1${index}:10:00.000Z`,
+        ats: index % 2 === 0 ? "greenhouse" : "lever",
+      }),
+    );
+    const snap = buildMetricsSnapshot(jobs, [], NOW, {
+      range: "7d",
+      page: 2,
+      pageSize: 2,
+      ats: "greenhouse",
+    });
+    expect(snap.range).toBe("7d");
+    expect(snap.daily).toHaveLength(7);
+    expect(snap.feed.page).toBe(2);
+    expect(snap.feed.page_size).toBe(2);
+    expect(snap.feed.total).toBe(3);
+    expect(snap.recent_jobs).toHaveLength(1);
+    expect(snap.recent_jobs.every((row) => row.ats === "greenhouse")).toBe(true);
+    expect(snap.ats_options).toEqual(["greenhouse", "lever"]);
+  });
+});
+
+describe("early signal telemetry", () => {
+  it("marks searching when a job was detected in the last 15 minutes", () => {
+    const signal = buildEarlySignal(
+      [
+        job({
+          fingerprint: "fresh",
+          status: "submitted",
+          detected_at: "2026-12-28T19:50:00.000Z",
+          updated_at: "2026-12-28T19:52:00.000Z",
+        }),
+      ],
+      NOW,
+    );
+    expect(signal.active).toBe(true);
+    expect(signal.state).toBe("searching");
+    expect(signal.recent_15m_count).toBe(1);
+    expect(signal.last_signal_at_pt).toContain("PT");
+  });
+
+  it("stays watching when claimed rows are stale and nothing arrived recently", () => {
+    const signal = buildEarlySignal(
+      [
+        job({
+          fingerprint: "stale-claim",
+          status: "claimed",
+          detected_at: "2026-12-22T21:04:00.000Z",
+          updated_at: "2026-12-23T18:13:00.000Z",
+          applied_at: null,
+        }),
+      ],
+      NOW,
+    );
+    expect(signal.active).toBe(false);
+    expect(signal.state).toBe("watching");
+    expect(signal.active_count).toBe(1);
+    expect(signal.recent_15m_count).toBe(0);
+  });
+});
+
+describe("post-to-apply latency", () => {
+  it("computes posted_at to applied_at and drops negatives", () => {
+    expect(
+      postToApplyMin(
+        job({
+          fingerprint: "post",
+          posted_at: "2026-12-28T17:00:00.000Z",
+          applied_at: "2026-12-28T18:12:00.000Z",
+        }),
+      ),
+    ).toBe(72);
+    expect(
+      postToApplyMin(
+        job({
+          fingerprint: "neg",
+          posted_at: "2026-12-28T19:00:00.000Z",
+          applied_at: "2026-12-28T18:00:00.000Z",
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it("labels midnight posted_at as date-only when precision is missing", () => {
+    expect(
+      postedPrecision(
+        job({
+          fingerprint: "pt-midnight",
+          posted_at: "2026-12-28T08:00:00.000Z",
+          posted_at_precision: null,
+        }),
+      ),
+    ).toBe("day");
+    expect(
+      postedPrecision(
+        job({
+          fingerprint: "utc-midnight",
+          posted_at: "2026-12-28T00:00:00.000Z",
+          posted_at_precision: null,
+        }),
+      ),
+    ).toBe("day");
+    expect(
+      postedPrecision(
+        job({
+          fingerprint: "exact",
+          posted_at: "2026-12-28T17:15:06.000Z",
+          posted_at_precision: "exact",
+        }),
+      ),
+    ).toBe("exact");
+  });
+
+  it("falls back to detect-to-apply when posted_at is missing", () => {
+    const result = primaryLatency(
+      job({
+        fingerprint: "fallback",
+        posted_at: null,
+        detected_at: "2026-12-28T18:00:00.000Z",
+        applied_at: "2026-12-28T18:12:00.000Z",
+      }),
+    );
+    expect(result).toEqual({
+      minutes: 12,
+      source: "detect",
+      precision: null,
+      detect_to_apply_min: 12,
+      post_to_apply_min: null,
+    });
+  });
+
+  it("uses post-to-apply as the snapshot primary latency and keeps detect as secondary", () => {
+    const snap = buildMetricsSnapshot(
+      [
+        job({
+          fingerprint: "exact-post",
+          posted_at: "2026-12-28T17:00:00.000Z",
+          posted_at_precision: "exact",
+          detected_at: "2026-12-28T18:00:00.000Z",
+          applied_at: "2026-12-28T18:10:00.000Z",
+        }),
+        job({
+          fingerprint: "date-only",
+          posted_at: "2026-12-28T08:00:00.000Z",
+          posted_at_precision: null,
+          detected_at: "2026-12-28T18:00:00.000Z",
+          applied_at: "2026-12-28T18:20:00.000Z",
+        }),
+        job({
+          fingerprint: "no-post",
+          posted_at: null,
+          detected_at: "2026-12-28T18:00:00.000Z",
+          applied_at: "2026-12-28T18:30:00.000Z",
+        }),
+      ],
+      [],
+      NOW,
+    );
+    expect(snap.kpis.median_latency_min).toBe(70);
+    expect(snap.kpis.median_detect_latency_min).toBe(20);
+    expect(snap.kpis.median_exact_post_latency_min).toBe(70);
+    const dateOnly = snap.recent_jobs.find((row) => row.post_to_apply_min === 620);
+    expect(dateOnly?.posted_precision).toBe("day");
+    expect(dateOnly?.latency_source).toBe("post");
+    const fallback = snap.recent_jobs.find((row) => row.latency_source === "detect");
+    expect(fallback?.latency_min).toBe(30);
+    expect(fallback?.detect_to_apply_min).toBe(30);
   });
 });
