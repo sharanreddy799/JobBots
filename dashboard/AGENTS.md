@@ -1,0 +1,121 @@
+# JobBots Metrics Dashboard — agent context
+
+Read this before changing the live metrics dashboard. Human setup notes also live in [`README.md`](README.md). Visual rules live in [`DESIGN.md`](DESIGN.md). Metric rules match the snapshot script that previously powered the JobBots Live Metrics page.
+
+Work on monthly branch `month-2026-12`. Open pull requests against `month-2026-12`. Do not target or push dashboard work to `main`.
+
+## Architecture
+
+- App: Next.js App Router + TypeScript in `dashboard/`.
+- UI: `dashboard/app/page.tsx` renders the client dashboard in `dashboard/components/DashboardApp.tsx`.
+- API: `GET /api/metrics` in `dashboard/app/api/metrics/route.ts`.
+  - Server-only. Reads `process.env.SUPABASE_API_KEY`.
+  - Sends the key to Supabase as both `apikey` and `Authorization: Bearer …`.
+  - Never put the key in client code, `NEXT_PUBLIC_*` env vars, or browser responses.
+  - Always return `Cache-Control: no-store`.
+  - Missing key → HTTP 503 `{ code: "missing_key" }` and a setup error in the UI.
+  - Upstream failure → HTTP 502 `{ code: "upstream" }`.
+- Data access: `dashboard/lib/supabase.ts` pages PostgREST at 1000 rows (`limit`/`offset`).
+- Snapshot builder: `dashboard/lib/metrics.ts`. Keep this file aligned with the data contract below.
+- Types: `dashboard/lib/types.ts`.
+- Tests: `dashboard/lib/metrics.test.ts`.
+
+Default Supabase REST base:
+
+```text
+${process.env.SUPABASE_URL || "https://kbfncgvdhlehlqdjirif.supabase.co"}/rest/v1
+```
+
+If `SUPABASE_URL` already ends in `/rest/v1`, do not append it again.
+
+## Data contract and rules
+
+Tables: `public.jobs`, `public.attention_items`.
+
+Jobs query window: last 14 days, matching any of `detected_at`, `updated_at`, or `applied_at`. Selected columns:
+
+`fingerprint, company, title, status, ats, location, detected_at, applied_at, updated_at, posted_at, owner, notes, apply_url`
+
+Attention query: `needs_sai=eq.true` and `status=eq.open`. Selected columns:
+
+`id, kind, company, summary, question, status, needs_sai, source, resume_state, updated_at`
+
+Rules:
+
+1. Bucket every timestamp on the `America/Los_Angeles` (PT) calendar day.
+2. Daily volume and “today” KPIs use event time:
+   - `submitted`: `applied_at`, else `updated_at`, else `detected_at`
+   - other statuses: `updated_at`, else `detected_at`
+3. Headline KPIs: Submitted Today (PT), Skipped Today, Failed Today, Submitted Last 7 Days, Median Detect → Submit Latency (minutes), Open Attention Items.
+4. Median latency: submissions whose `applied_at` falls in the 14-day PT window, using `(applied_at - detected_at)` in minutes. Drop missing or negative values. No samples → `-1`.
+5. Skip/block reasons: skipped + failed jobs in the 14-day window, first matching bucket wins:
+   - `PERM / #LI-DNI`
+   - `Account Required`
+   - `No Sponsorship`
+   - `Contract`
+   - `Experience / Stack`
+   - `Other`
+6. Exclude historical parked backfill jobs: `status == "held"` and notes start with `backfill` (case-insensitive).
+7. Recent jobs also drop any row whose notes start with `backfill`. Keep the newest 40 by latest of `updated_at` / `applied_at` / `detected_at`.
+8. Exclude attention items with `source == "backfill_parked"`.
+9. Exclude parked Amazon identity items: blob of `id`, `company`, `summary`, `question`, `source` contains `amazon` and (`identity` or `verification` or `parked`).
+10. KPI daily counts still include submitted/skipped/failed rows whose notes start with `backfill`, unless they were already dropped as held parked backfill. Recent jobs hide those backfill rows.
+
+UI expectations: header with live “Updated at … PT”, Refresh, optional 60s auto-refresh, filterable/searchable recent jobs, attention section only when non-empty, phone and desktop layouts.
+
+## Design system
+
+Mandatory. Before changing components or styles, read [`DESIGN.md`](DESIGN.md).
+
+The dashboard follows the Ramp DESIGN.md Pro analysis from `VoltAgent/awesome-design-md`:
+
+- Surfaces: white `#ffffff` and warm stone `#f4f2f0`
+- Hairlines: `#d2cecb` and `#dfdddb`
+- Ink: near-black `#0c0a08`; secondary charcoal `#1a1919`
+- Primary action: rationed acid-lime `#e4f222`
+- Type: regular-weight grotesque; metrics use `tabular-nums`
+
+Anti-AI-slop guardrails for every future dashboard edit:
+
+- No generic dark-slate/indigo glowing cards
+- No decorative gradients or glow blurs
+- No emoji icons
+- No pill-badge overload
+- No unnecessary uppercase eyebrows or filler copy
+- Always check `dashboard/DESIGN.md` before changing components or styles
+
+## CI and Vercel
+
+GitHub Actions: [`.github/workflows/dashboard-ci.yml`](../.github/workflows/dashboard-ci.yml)
+
+- Runs on push and pull_request to `month-2026-12`
+- Path filters: `dashboard/**` and the workflow file
+- Steps: `npm ci`, `npm run typecheck`, `npm run build` in `dashboard/`
+
+Vercel project: `jobbots-dashboard`
+
+- Root Directory: `dashboard`
+- Framework: Next.js
+- Production branch for this work: `month-2026-12` (never `main`)
+- Required env var: `SUPABASE_API_KEY`
+- Optional env var: `SUPABASE_URL`
+- Do not commit secrets. Local keys go in `dashboard/.env.local` (gitignored).
+
+## Local commands
+
+```bash
+cd dashboard
+npm install
+npm run typecheck
+npm test
+npm run build
+npm run dev
+```
+
+Before opening or updating a dashboard PR, run:
+
+```bash
+cd dashboard && npm run typecheck && npm test && npm run build
+```
+
+Change metric math only with a matching unit test. Keep `/api/metrics` server-only and uncached.

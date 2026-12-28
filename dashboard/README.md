@@ -2,6 +2,8 @@
 
 Live, mobile-friendly metrics for JobBots. The browser talks only to this app. The server queries Supabase and never exposes `SUPABASE_API_KEY`.
 
+Agent maintenance notes: [`AGENTS.md`](AGENTS.md). Visual source of truth: [`DESIGN.md`](DESIGN.md).
+
 ## Local run
 
 ```bash
@@ -29,6 +31,8 @@ Useful scripts:
 If `SUPABASE_API_KEY` is missing, `/api/metrics` returns HTTP 503 and the UI shows a setup error.
 
 ## Deploy on Vercel
+
+Vercel project: `jobbots-dashboard`. Production branch for this work is `month-2026-12`, never `main`.
 
 1. Import `sharanreddy799/JobBots` in Vercel.
 2. Set **Root Directory** to `dashboard`.
