@@ -1,5 +1,5 @@
 import type { AttentionRow, JobRow } from "./types";
-import { DAYS, RANGE_DAYS, parseRange, windowStartUtcIso } from "./metrics";
+import { DAYS, RANGE_DAYS, TRACTION_KINDS, parseRange, windowStartUtcIso } from "./metrics";
 import type { MetricsRange } from "./types";
 
 const JOB_COLUMNS =
@@ -53,6 +53,15 @@ function jobsPath(range: MetricsRange, now: Date): string {
   return `/jobs?select=${JOB_COLUMNS}&or=(detected_at.gte.${since},updated_at.gte.${since},applied_at.gte.${since})&order=updated_at.desc`;
 }
 
+export function tractionAttentionPath(range: MetricsRange, now: Date): string {
+  const kinds = TRACTION_KINDS.join(",");
+  const base = `/attention_items?select=${ATTENTION_COLUMNS}&kind=in.(${kinds})&status=neq.dismissed&order=updated_at.desc`;
+  if (range === "all") return base;
+  const days = RANGE_DAYS[range] ?? DAYS;
+  const since = encodeURIComponent(windowStartUtcIso(now, days));
+  return `${base}&updated_at=gte.${since}`;
+}
+
 export async function fetchDashboardRows(
   now: Date = new Date(),
   range: MetricsRange = "14d",
@@ -65,7 +74,7 @@ export async function fetchDashboardRows(
     throw new Error("SUPABASE_API_KEY not set");
   }
   const parsed = parseRange(range);
-  const [windowJobs, openJobs, attention] = await Promise.all([
+  const [windowJobs, openJobs, openAttention, tractionAttention] = await Promise.all([
     fetchAll<JobRow>(jobsPath(parsed, now), key),
     fetchAll<JobRow>(
       `/jobs?select=${JOB_COLUMNS}&status=in.(new,claimed)&order=updated_at.desc`,
@@ -75,10 +84,15 @@ export async function fetchDashboardRows(
       `/attention_items?select=${ATTENTION_COLUMNS}&needs_sai=eq.true&status=eq.open&order=updated_at.desc`,
       key,
     ),
+    fetchAll<AttentionRow>(tractionAttentionPath(parsed, now), key),
   ]);
   const byId = new Map<string, JobRow>();
   for (const job of [...windowJobs, ...openJobs]) {
     byId.set(job.fingerprint, job);
   }
-  return { jobs: [...byId.values()], attention };
+  const attentionById = new Map<string, AttentionRow>();
+  for (const item of [...openAttention, ...tractionAttention]) {
+    if (item.id) attentionById.set(item.id, item);
+  }
+  return { jobs: [...byId.values()], attention: [...attentionById.values()] };
 }

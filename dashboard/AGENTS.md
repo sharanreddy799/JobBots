@@ -12,7 +12,8 @@ Work on monthly branch `month-2026-12`. Open pull requests against `month-2026-1
   - Server-only. Reads `process.env.SUPABASE_API_KEY`.
   - Sends the key to Supabase as both `apikey` and `Authorization: Bearer …`.
   - Never put the key in client code, `NEXT_PUBLIC_*` env vars, or browser responses.
-  - Always return `Cache-Control: no-store`.
+  - Successful responses send `Cache-Control` and `CDN-Cache-Control`: `public, s-maxage=30, stale-while-revalidate=60`.
+  - `?refresh=1` (manual Refresh) and every 503/502/error response send `Cache-Control: no-store`.
   - Missing key in production → HTTP 503 `{ code: "missing_key" }` and a setup error in the UI.
   - Missing key in `next dev` only → preview fixture snapshot with `source: "fixture"`. Production stays live-only.
   - Upstream failure → HTTP 502 `{ code: "upstream" }`.
@@ -37,7 +38,12 @@ Jobs query window: last 14 days, matching any of `detected_at`, `updated_at`, or
 
 `fingerprint, company, title, status, ats, location, detected_at, applied_at, updated_at, posted_at, owner, notes, apply_url`
 
-Attention query: `needs_sai=eq.true` and `status=eq.open`. Selected columns:
+Attention queries:
+
+- Open decisions: `needs_sai=eq.true` and `status=eq.open`
+- Traction (including non-open rows): `kind=in.(recruiter_email,interview_reminder,interview,phone_screen,assessment,offer)` and `status=neq.dismissed`, windowed by `updated_at` for ranged views
+
+Selected columns:
 
 `id, kind, company, summary, question, status, needs_sai, source, resume_state, updated_at`
 
@@ -60,10 +66,11 @@ Rules:
 7. Recent jobs also drop any row whose notes start with `backfill`. Keep the newest 40 by latest of `updated_at` / `applied_at` / `detected_at`.
 8. Exclude attention items with `source == "backfill_parked"`.
 9. Exclude parked Amazon identity items: blob of `id`, `company`, `summary`, `question`, `source` contains `amazon` and (`identity` or `verification` or `parked`).
-10. KPI daily counts still include submitted/skipped/failed rows whose notes start with `backfill`, unless they were already dropped as held parked backfill. Recent jobs hide those backfill rows.
-11. Lane throughput is grouped from `jobs.owner` (`tsenta`, `applyengine`, or unassigned). Recent jobs include `lane`. Latency buckets cover detect → submit minutes in the 14-day window.
+10. Daily volume includes `traction`: traction-kind attention items bucketed by the PT date of `updated_at`. Dismissed rows are excluded. Snapshot totals `applied_in_range` (submitted jobs in range) and `traction_in_range`.
+11. KPI daily counts still include submitted/skipped/failed rows whose notes start with `backfill`, unless they were already dropped as held parked backfill. Recent jobs hide those backfill rows.
+12. Lane throughput is grouped from `jobs.owner` (`tsenta`, `applyengine`, or unassigned). Recent jobs include `lane`. Latency buckets cover detect → submit minutes in the 14-day window.
 
-`GET /api/metrics` accepts `range` (`7d` default window remains `14d` when omitted, plus `30d`, `90d`, `all`), `page`, `pageSize`, `status`, `lane`, `ats`, and `q`. The snapshot also returns `feed`, `ats_options`, and `early_signal`.
+`GET /api/metrics` accepts `range` (`7d` default window remains `14d` when omitted, plus `30d`, `90d`, `all`), `page`, `pageSize`, `status`, `lane`, `ats`, `q`, and `refresh`. The snapshot also returns `feed`, `ats_options`, `early_signal`, `applied_in_range`, and `traction_in_range`.
 
 EarlySignal telemetry is computed from `jobs.detected_at`, `jobs.updated_at`, and `jobs.status`. There is no `created_at` column. `searching` means a job is currently `new`, was detected in the last 15 minutes, or was claimed in the last 15 minutes. Stale `claimed` rows do not keep the radar active.
 
@@ -123,4 +130,4 @@ Before opening or updating a dashboard PR, run:
 cd dashboard && npm run typecheck && npm test && npm run build
 ```
 
-Change metric math only with a matching unit test. Keep `/api/metrics` server-only and uncached.
+Change metric math only with a matching unit test. Keep `/api/metrics` server-only. Cache successful CDN responses for 30s; never cache errors or `?refresh=1`.

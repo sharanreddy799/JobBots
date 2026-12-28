@@ -56,8 +56,10 @@ The `/api/metrics` snapshot follows `dashboard_snapshot.py`:
 - Historical `held` jobs whose notes start with `backfill` are excluded
 - Recent jobs also drop any row whose notes start with `backfill`
 - Attention items with `source=backfill_parked` and parked Amazon identity verification are excluded
-- Response header: `Cache-Control: no-store`
+- Volume includes daily traction from recruiter, interview, phone screen, assessment, and offer attention items
+- Successful responses: `Cache-Control` and `CDN-Cache-Control` `public, s-maxage=30, stale-while-revalidate=60`
+- `?refresh=1` and error responses: `Cache-Control: no-store`
 
 Existing snapshot fields are unchanged. The payload also includes `lanes`, `latency_buckets`, `recent_jobs[].lane`, `range`, `feed`, `ats_options`, `early_signal`, and `source` (`live` or `fixture`).
 
-Query params: `range` (`7d` \| `14d` \| `30d` \| `90d` \| `all`), `page`, `pageSize`, `status`, `lane`, `ats`, `q`. Default range is `14d`.
+Query params: `range` (`7d` \| `14d` \| `30d` \| `90d` \| `all`), `page`, `pageSize`, `status`, `lane`, `ats`, `q`, `refresh`. Default range is `14d`. Pass `refresh=1` to bypass the CDN cache.

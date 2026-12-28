@@ -430,6 +430,30 @@ export function fixtureDashboardRows(now: Date = new Date()): {
       resume_state: "waiting_on_sai",
       updated_at: iso(now, 1.5),
     },
+    {
+      id: "fx-recruiter-stripe",
+      kind: "recruiter_email",
+      company: "Stripe",
+      summary: "Recruiter followed up after the application.",
+      question: null,
+      status: "resolved",
+      needs_sai: false,
+      source: "gmail_trigger",
+      resume_state: "completed",
+      updated_at: iso(now, 26),
+    },
+    {
+      id: "fx-phone-linear",
+      kind: "phone_screen",
+      company: "Linear",
+      summary: "Phone screen scheduled.",
+      question: null,
+      status: "resolved",
+      needs_sai: false,
+      source: "gmail_trigger",
+      resume_state: "completed",
+      updated_at: iso(now, 50),
+    },
   ];
 
   return { jobs, attention };

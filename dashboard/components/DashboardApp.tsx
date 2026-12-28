@@ -58,8 +58,11 @@ export function DashboardApp() {
         ats,
         q: query,
       });
+      if (manual) params.set("refresh", "1");
       try {
-        const response = await fetch(`/api/metrics?${params.toString()}`, { cache: "no-store" });
+        const response = await fetch(`/api/metrics?${params.toString()}`, {
+          cache: manual ? "no-store" : "default",
+        });
         const payload = (await response.json()) as MetricsSnapshot | MetricsError;
         if (!response.ok || "error" in payload) {
           const err = payload as MetricsError;
@@ -217,8 +220,15 @@ export function DashboardApp() {
               <section className="pane chart-pane">
                 <div className="pane-head">
                   <h2 className="pane-title">Volume · {data.range === "all" ? "All history" : data.range}</h2>
+                  <span className="header-meta tabular">
+                    Applied {data.applied_in_range} · Traction {data.traction_in_range}
+                  </span>
                 </div>
-                <DailyVolumeChart daily={data.daily} />
+                <DailyVolumeChart
+                  daily={data.daily}
+                  appliedInRange={data.applied_in_range}
+                  tractionInRange={data.traction_in_range}
+                />
               </section>
               <div className="split">
                 <section className="pane">

@@ -29,9 +29,24 @@ const KIND_LABELS: Record<string, string> = {
   tsenta_message: "Tsenta message",
   recruiter_email: "Recruiter email",
   interview_reminder: "Interview reminder",
+  interview: "Interview",
+  phone_screen: "Phone screen",
+  assessment: "Assessment",
+  offer: "Offer",
   required_essay: "Required essay",
   salary_answer: "Salary answer",
 };
+
+export const TRACTION_KINDS = [
+  "recruiter_email",
+  "interview_reminder",
+  "interview",
+  "phone_screen",
+  "assessment",
+  "offer",
+] as const;
+
+const TRACTION_KIND_SET = new Set<string>(TRACTION_KINDS);
 
 const BUCKETS: Array<[string, RegExp]> = [
   ["PERM / #LI-DNI", /\bperm\b|#li-dni|li-dni|labor[- ]cert/i],
@@ -127,6 +142,21 @@ export function isParkedAmazonAttention(item: AttentionRow): boolean {
     .join(" ")
     .toLowerCase();
   return blob.includes("amazon") && (blob.includes("identity") || blob.includes("verification") || blob.includes("parked"));
+}
+
+export function isExcludedAttention(item: AttentionRow): boolean {
+  return item.source === "backfill_parked" || isParkedAmazonAttention(item);
+}
+
+export function isOpenAttention(item: AttentionRow): boolean {
+  return item.status === "open" && item.needs_sai === true && !isExcludedAttention(item);
+}
+
+export function isTractionAttention(item: AttentionRow): boolean {
+  const kind = (item.kind || "").trim();
+  if (!TRACTION_KIND_SET.has(kind)) return false;
+  if ((item.status || "").trim().toLowerCase() === "dismissed") return false;
+  return !isExcludedAttention(item);
 }
 
 export function clean(value: string, max: number): string {
@@ -314,6 +344,7 @@ function weeklyBuckets(days: DailyBucket[]): DailyBucket[] {
       submitted: slice.reduce((sum, day) => sum + day.submitted, 0),
       skipped: slice.reduce((sum, day) => sum + day.skipped, 0),
       failed: slice.reduce((sum, day) => sum + day.failed, 0),
+      traction: slice.reduce((sum, day) => sum + day.traction, 0),
     });
   }
   return out;
@@ -430,15 +461,13 @@ export function buildMetricsSnapshot(
   const today = ptDateKey(now);
   const range = parseRange(query.range);
   const jobs = rawJobs.filter((job) => !isBackfillParked(job));
-  const attentionRows = rawAttention.filter(
-    (item) => item.source !== "backfill_parked" && !isParkedAmazonAttention(item),
-  );
+  const attentionRows = rawAttention.filter((item) => !isExcludedAttention(item));
 
   const dayCount = rangeDayCount(range, jobs, today);
   const days = Array.from({ length: dayCount }, (_, index) => addDays(today, index - (dayCount - 1)));
-  const dailyMap = new Map<string, { submitted: number; skipped: number; failed: number }>();
+  const dailyMap = new Map<string, { submitted: number; skipped: number; failed: number; traction: number }>();
   for (const day of days) {
-    dailyMap.set(day, { submitted: 0, skipped: 0, failed: 0 });
+    dailyMap.set(day, { submitted: 0, skipped: 0, failed: 0, traction: 0 });
   }
   const windowStart = days[0] ?? today;
 
@@ -453,22 +482,35 @@ export function buildMetricsSnapshot(
     if (bucket) bucket[status] += 1;
   }
 
+  for (const item of attentionRows) {
+    if (!isTractionAttention(item)) continue;
+    const time = parseTs(item.updated_at);
+    if (!time) continue;
+    const day = ptDateKey(time);
+    if (day < windowStart || day > today) continue;
+    const bucket = dailyMap.get(day);
+    if (bucket) bucket.traction += 1;
+  }
+
   const dailyDays: DailyBucket[] = days.map((day) => {
-    const counts = dailyMap.get(day) ?? { submitted: 0, skipped: 0, failed: 0 };
+    const counts = dailyMap.get(day) ?? { submitted: 0, skipped: 0, failed: 0, traction: 0 };
     return {
       date: day,
       label: dayLabel(day),
       submitted: counts.submitted,
       skipped: counts.skipped,
       failed: counts.failed,
+      traction: counts.traction,
     };
   });
+  const appliedInRange = dailyDays.reduce((sum, day) => sum + day.submitted, 0);
+  const tractionInRange = dailyDays.reduce((sum, day) => sum + day.traction, 0);
   const daily: DailyBucket[] =
     range === "all" && dailyDays.length > 90
       ? weeklyBuckets(dailyDays)
       : dailyDays;
 
-  const todayCounts = dailyMap.get(today) ?? { submitted: 0, skipped: 0, failed: 0 };
+  const todayCounts = dailyMap.get(today) ?? { submitted: 0, skipped: 0, failed: 0, traction: 0 };
   const last7 = Array.from({ length: 7 }, (_, index) => addDays(today, index - 6));
   const submitted7d = last7.reduce((sum, day) => sum + (dailyMap.get(day)?.submitted ?? 0), 0);
 
@@ -630,7 +672,7 @@ export function buildMetricsSnapshot(
   const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
   const recentJobs = filteredJobs.slice((page - 1) * pageSize, page * pageSize);
 
-  const attentionItems: AttentionItem[] = attentionRows.map((item) => {
+  const attentionItems: AttentionItem[] = attentionRows.filter(isOpenAttention).map((item) => {
     const company = (item.company || "").trim();
     const kind = kindLabel(item.kind);
     const title = company ? `${company}: ${kind}` : kind;
@@ -659,6 +701,8 @@ export function buildMetricsSnapshot(
       open_attention_count: attentionItems.length,
     },
     daily,
+    applied_in_range: appliedInRange,
+    traction_in_range: tractionInRange,
     skip_reasons: skipReasons,
     lanes,
     latency_buckets,

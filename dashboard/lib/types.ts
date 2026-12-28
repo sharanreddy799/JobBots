@@ -36,6 +36,7 @@ export type DailyBucket = {
   submitted: number;
   skipped: number;
   failed: number;
+  traction: number;
 };
 
 export type SkipReason = {
@@ -131,6 +132,8 @@ export type MetricsSnapshot = {
   range: MetricsRange;
   kpis: MetricsKpis;
   daily: DailyBucket[];
+  applied_in_range: number;
+  traction_in_range: number;
   skip_reasons: SkipReason[];
   lanes: LaneBucket[];
   latency_buckets: LatencyBucket[];
