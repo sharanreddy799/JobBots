@@ -33,6 +33,25 @@ async function supabaseGet<T>(path: string, key: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+export async function supabasePatch(path: string, key: string, body: unknown): Promise<void> {
+  const response = await fetch(`${supabaseRestBase()}${path}`, {
+    method: "PATCH",
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Supabase HTTP ${response.status}: ${detail.slice(0, 240)}`);
+  }
+}
+
 export async function fetchAll<T>(path: string, key: string): Promise<T[]> {
   const out: T[] = [];
   let offset = 0;

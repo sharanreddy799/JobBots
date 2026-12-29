@@ -99,7 +99,8 @@ print(title)
 print("---")
 print(f"Today submitted: {today}")
 print(f"7d submitted: {submitted_7d}")
-print(f"Needs you: {attention}")
+needs_href = dashboard.rstrip("/") + "/needs"
+print(f"Needs you: {attention} | href={needs_href if attention > 0 else dashboard}")
 print(f"Median apply latency: {latency}")
 print(f"Traction: {traction}")
 if updated:
@@ -127,6 +128,8 @@ else:
         print(f"{line} | href={href} length=60")
 
 print("---")
+if attention > 0:
+    print(f"Open needs | href={needs_href}")
 print(f"Open dashboard | href={dashboard}")
 print("Refresh | refresh=true")
 PY

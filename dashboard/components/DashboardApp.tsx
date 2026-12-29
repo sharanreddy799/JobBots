@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DailyVolumeChart } from "@/components/DailyVolumeChart";
 import { DetailDrawer, type InspectTarget } from "@/components/DetailDrawer";
@@ -245,11 +246,13 @@ export function DashboardApp() {
                 .filter(Boolean)
                 .join(" · ")}
             />
-            <Kpi
-              label="Attention"
-              value={String(data.kpis.open_attention_count)}
-              tip={`${data.kpis.open_attention_count} open items need a decision`}
-            />
+            <Link href="/needs" className="kpi-link">
+              <Kpi
+                label="Attention"
+                value={String(data.kpis.open_attention_count)}
+                tip={`${data.kpis.open_attention_count} open items need a decision`}
+              />
+            </Link>
           </section>
 
           <div className="workspace">
@@ -309,6 +312,9 @@ export function DashboardApp() {
                 >
                   Attention {data.attention_items.length}
                 </button>
+                <Link href="/needs" className="btn-ghost">
+                  Open needs
+                </Link>
               </div>
 
               {tab === "applications" ? (
