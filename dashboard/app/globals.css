@@ -47,7 +47,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -167,6 +168,11 @@ a {
   background: var(--surface-2);
   color: var(--ink);
   border-color: var(--hairline);
+}
+
+.kpi-link {
+  display: block;
+  color: inherit;
 }
 
 .kpi-strip {
@@ -527,6 +533,136 @@ a {
 
   .chart-pane {
     flex: 1;
+  }
+}
+
+.needs-shell {
+  min-height: 100dvh;
+  padding: 16px;
+  background: var(--canvas);
+}
+
+.needs-head,
+.needs-login,
+.needs-grid {
+  max-width: 960px;
+}
+
+.needs-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.needs-head .header-meta {
+  margin-left: auto;
+}
+
+.needs-head h1,
+.needs-login h1,
+.needs-detail h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+
+.needs-back,
+.needs-detail a {
+  color: var(--primary-hover);
+}
+
+.needs-login {
+  display: grid;
+  gap: 10px;
+  margin: 12vh auto 0;
+  max-width: 360px;
+}
+
+.needs-login input,
+.needs-detail textarea {
+  width: 100%;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--ink);
+  padding: 10px 12px;
+}
+
+.needs-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.needs-list {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.needs-row {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--ink);
+}
+
+.needs-row[data-active="true"] {
+  border-color: var(--primary);
+}
+
+.needs-row span,
+.needs-note,
+.needs-empty,
+.needs-login p {
+  color: var(--ink-muted);
+}
+
+.needs-detail {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface-1);
+}
+
+.needs-question {
+  margin: 0;
+  font-size: 16px;
+}
+
+.needs-note,
+.needs-error,
+.needs-empty {
+  margin: 0;
+}
+
+.needs-error {
+  color: #f97066;
+}
+
+.needs-label {
+  color: var(--ink-subtle);
+  font-size: 12px;
+}
+
+.needs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 800px) {
+  .needs-grid {
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+    align-items: start;
   }
 }
 

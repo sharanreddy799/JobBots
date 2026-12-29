@@ -10,7 +10,9 @@ No secrets or API keys are required.
 
 1. Install [Scriptable](https://scriptable.app/) from the App Store.
 2. Create a new script, paste the contents of [`ios/jobbots-widget.js`](ios/jobbots-widget.js), and name it **JobBots**.
-3. Long-press the Home Screen → **Edit** → **Add Widget** → **Scriptable**. Choose Small, Medium, or Large. Edit the widget, set **Script** to JobBots, and leave **When Interacting** as Open URL. Tapping the widget opens the live dashboard.
+3. Long-press the Home Screen → **Edit** → **Add Widget** → **Scriptable**. Choose Small, Medium, or Large. Edit the widget, set **Script** to JobBots, and leave **When Interacting** as Open URL. Tapping the widget opens the live dashboard, or `/needs` when Needs You is above zero.
+
+Optional Needs list: paste [`ios/jobbots-needs.js`](ios/jobbots-needs.js) into a second Scriptable script named **JobBots Needs**. Run it to see the open rows. Tapping a row opens that item on `/needs`. The page asks for `NEEDS_PAGE_SECRET` before it shows the rows.
 
 Optional: set the widget **Parameter** to `7d`, `14d`, `30d`, or `all` (default `7d`).
 

@@ -516,7 +516,10 @@ async function main() {
 
   for (const family of FAMILIES) {
     const { widget, texts, runtime } = await runWidget({ family, payload: SAMPLE_PAYLOAD });
-    assert(widget.url === DASHBOARD_URL, `${family}: widget.url should open the dashboard`);
+    assert(
+      widget.url === DASHBOARD_URL + "/needs",
+      `${family}: widget.url should open Needs when items are waiting`,
+    );
     assert(runtime.requests.length >= 1, `${family}: expected a metrics request`);
     assert(
       String(runtime.requests[0].url).includes("/api/metrics?range=7d"),
@@ -560,6 +563,12 @@ async function main() {
     const cached = [...runtime.files.values()].some((value) => value.includes('"submitted_today":12') || value.includes('"submitted_today": 12'));
     assert(cached, `${family}: successful payload should be cached`);
   }
+
+  const quiet = await runWidget({
+    family: "small",
+    payload: { ...SAMPLE_PAYLOAD, kpis: { ...SAMPLE_PAYLOAD.kpis, open_attention_count: 0 } },
+  });
+  assert(quiet.widget.url === DASHBOARD_URL, "widget.url should open the dashboard when nothing needs you");
 
   const ranged = await runWidget({
     family: "small",

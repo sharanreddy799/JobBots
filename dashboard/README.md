@@ -27,8 +27,9 @@ Useful scripts:
 
 | Name | Required | Purpose |
 |------|----------|---------|
-| `SUPABASE_API_KEY` | Yes | Supabase REST key. Sent as `apikey` and `Authorization: Bearer …` from `/api/metrics` only. |
+| `SUPABASE_API_KEY` | Yes | Supabase REST key. Sent as `apikey` and `Authorization: Bearer …` from server routes only. |
 | `SUPABASE_URL` | No | Defaults to `https://kbfncgvdhlehlqdjirif.supabase.co`. `/rest/v1` is appended when missing. |
+| `NEEDS_PAGE_SECRET` | Yes for `/needs` | Password for the Needs page. The browser never receives the Supabase key. |
 
 If `SUPABASE_API_KEY` is missing in production, `/api/metrics` returns HTTP 503 and the UI shows a setup error.
 

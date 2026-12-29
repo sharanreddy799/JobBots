@@ -253,9 +253,14 @@ function addChart(stack, daily, width, height) {
   return image;
 }
 
-function styleWidget(widget) {
+function needsUrl(payload) {
+  const count = num(payload && payload.kpis && payload.kpis.open_attention_count, 0);
+  return count > 0 ? DASHBOARD_URL + "/needs" : DASHBOARD_URL;
+}
+
+function styleWidget(widget, payload) {
   widget.backgroundColor = color(COLORS.bg);
-  widget.url = DASHBOARD_URL;
+  widget.url = needsUrl(payload);
   widget.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);
 }
 
@@ -307,7 +312,7 @@ function addKpiCard(stack, value, caption, valueColor) {
 
 function buildSmall(payload, range, stale, missing) {
   const widget = new ListWidget();
-  styleWidget(widget);
+  styleWidget(widget, payload);
   widget.setPadding(12, 12, 12, 12);
   const k = kpisOf(payload);
   const windowCount = range === "7d" ? k.submitted7d : k.submittedRange;
@@ -337,7 +342,7 @@ function addMetricBlock(stack, label, value, valueColor) {
 
 function buildMedium(payload, range, stale, missing) {
   const widget = new ListWidget();
-  styleWidget(widget);
+  styleWidget(widget, payload);
   widget.setPadding(11, 12, 11, 12);
   const k = kpisOf(payload);
   const windowCount = range === "7d" ? k.submitted7d : k.submittedRange;
@@ -404,7 +409,7 @@ function addJobRow(stack, job) {
 
 function buildLarge(payload, range, stale, missing) {
   const widget = new ListWidget();
-  styleWidget(widget);
+  styleWidget(widget, payload);
   widget.setPadding(14, 14, 14, 14);
   const k = kpisOf(payload);
   const windowCount = range === "7d" ? k.submitted7d : k.submittedRange;
@@ -461,7 +466,7 @@ function buildLarge(payload, range, stale, missing) {
 
 function buildAccessoryRectangular(payload, range, stale, missing) {
   const widget = new ListWidget();
-  widget.url = DASHBOARD_URL;
+  widget.url = needsUrl(payload);
   widget.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);
   addText(widget, "JobBots", Font.semiboldSystemFont(12), COLORS.ink, 1);
   addText(widget, compactSummary(payload, range), Font.mediumSystemFont(12), COLORS.ink, 2);
@@ -471,7 +476,7 @@ function buildAccessoryRectangular(payload, range, stale, missing) {
 
 function buildAccessoryInline(payload, range, stale) {
   const widget = new ListWidget();
-  widget.url = DASHBOARD_URL;
+  widget.url = needsUrl(payload);
   widget.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);
   const summary = compactSummary(payload, range);
   addText(widget, stale ? summary + " · stale" : summary, Font.mediumSystemFont(12), COLORS.ink, 1);

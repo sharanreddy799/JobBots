@@ -8,6 +8,7 @@ Work on monthly branch `month-2026-12`. Open pull requests against `month-2026-1
 
 - App: Next.js App Router + TypeScript in `dashboard/`.
 - UI: `dashboard/app/page.tsx` renders the client dashboard in `dashboard/components/DashboardApp.tsx`.
+- Needs: `dashboard/app/needs/page.tsx` lists open `attention_items` and saves Answer, Done, or Skip. `GET`/`POST /api/needs` require the `NEEDS_PAGE_SECRET` cookie. Answer writes `answer_text`, `answered_by=Sai`, `answer_source=sai_chat`, `needs_sai=false`. Done resolves the row. Skip dismisses the row and marks a linked non-backfill held job `skipped`. No chat thread.
 - API: `GET /api/metrics` in `dashboard/app/api/metrics/route.ts`.
   - Server-only. Reads `process.env.SUPABASE_API_KEY`.
   - Sends the key to Supabase as both `apikey` and `Authorization: Bearer …`.
@@ -110,6 +111,7 @@ Vercel project: `jobbots-dashboard`
 - Framework: Next.js
 - Production branch for this work: `month-2026-12` (never `main`)
 - Required env var: `SUPABASE_API_KEY`
+- Required for `/needs`: `NEEDS_PAGE_SECRET`
 - Optional env var: `SUPABASE_URL`
 - Do not commit secrets. Local keys go in `dashboard/.env.local` (gitignored).
 
