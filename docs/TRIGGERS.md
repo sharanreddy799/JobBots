@@ -258,3 +258,39 @@ Migration: `docs/sql/20261225_lane_priority_queues_and_lead_uuid.sql` (applied a
 - Views: `public.v_tsenta_priority_queue`, `public.v_applyengine_priority_queue`, `public.v_lead_trace` (stage timestamps + `detect_to_webhook_sec`, `webhook_to_queue_sec`, `queue_wait_sec`, `claim_to_apply_sec`, `detect_to_apply_min`, `post_to_apply_min`).
 - RPCs: `enqueue_lane_job`, `claim_next_lane_job` (`FOR UPDATE SKIP LOCKED` + stale claim reclaim + claims unowned `new` row on `public.jobs`), `finish_lane_job`.
 - CLI: `h1b_db.py lane-enqueue | lane-claim | lane-finish | lane-queue | lead-trace` (JSON mirrors in `/workspace/h1b_system/queue/{tsenta,applyengine}_priority_queue.json`).
+
+
+## Resume-ready lane wake (2026-12-29, migration `2026_12_29_resume_ready_lane_wake`)
+
+Sai authorized this on 2026-12-29 at 3:19 PM PT ("You can add it and update on git"). Event-driven only: no poller, cron, or daemon.
+
+### Gap closed
+Before: when Sai approved a held job, `attention_items` became `resume_state='ready_to_resume'` and `attention_items_40_resume_queue` queued a row in `attention_resume_queue`. The only webhook was `attention_items_webhook` -> `notify_attention_webhook`, which wakes SystemObserver's routine "Attention webhook resume" (`attention-webhook-resume`). That routine refreshes `user_blockers.json` and `attention_resume_queue.json` and does not wake any bot. TsentaBot and ApplyEngine claimed resumes (`h1b_db.py claim-resume --owner <lane>`) only at the start of their own runs, and those runs started when a new job landed in `lane_priority_queue`. An approved resume therefore waited for the next new job.
+
+Now: a row entering `attention_resume_queue` with `state='queued'` sends a signed `resume_ready` webhook to the lane that owns it.
+
+| Trigger | Table | Timing | Function | Purpose |
+|---|---|---|---|---|
+| `attention_resume_queue_20_wake_lane` | `attention_resume_queue` | AFTER INSERT OR UPDATE, WHEN `NEW.state='queued'` | `notify_resume_ready_lane_webhook` | POSTs `resume_ready` to the owning lane's existing webhook. |
+| `attention_resume_queue_05_placeholder_guard` | `attention_resume_queue` | BEFORE INSERT OR UPDATE | `attention_resume_queue_placeholder_guard` | A row that would be `queued` while a `[Sai to add` placeholder remains becomes `removed` (`removed_reason='placeholder_[Sai to add'`). Also clears `woke_at` when a row leaves `queued`. |
+| `attention_items_20_placeholder_guard` | `attention_items` | BEFORE INSERT OR UPDATE (after `attention_items_10_enforce_contract`) | `attention_items_placeholder_guard` | If the computed state is `ready_to_resume` but the item summary/question or a linked job's notes contain `[Sai to add`, keeps it `needs_sai=true`, `status='open'`, `resume_state='waiting_on_sai'`. Skips `backfill_parked`. |
+
+- Fires on INSERT with `state='queued'`, and on UPDATE only when the state changes into `queued` (a released or re-approved row re-enters through `ON CONFLICT ... DO UPDATE`, so INSERT alone would miss it).
+- Lane: `attention_resume_queue.lane` (copied from `jobs.owner`). `tsenta` goes to the TsentaBot routine `tsenta-priority-queue-webhook`, `https://api2.cursor.sh/automations/webhook/4ab74b29-e75d-5ad1-9fc2-9c061edd92f4`. `applyengine` goes to the ApplyEngine routine `applyengine-lane-priority-queue-webhook`, `https://api2.cursor.sh/automations/webhook/5acac69d-6d8d-5b93-902f-835aea739ee2`. Both come from `public.lane_webhook_endpoints`.
+- Signing: same as `notify_lane_queue_webhook`. Header `X-Lane-Signature: t=<unix_seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">`, secret from Vault by the endpoint's `vault_secret_name` (`tsenta_queue_webhook_secret` / `applyengine_queue_webhook_secret`). Never print or commit the values.
+- Payload: `{event:'resume_ready', event_type:'resume_ready', attention_id, job_fingerprint, fingerprint, lane, lead_uuid, resume_queue_seq, job_status, occurred_at}`.
+- Dedupe: at most one wake per queued episode. `woke_at` is stamped after a successful `net.http_post`; a later update that leaves the row `queued` does not wake again. When the row leaves `queued` (claimed, done, removed), `woke_at` is cleared, so a later genuine re-entry into `queued` (for example Sai answers again after a reopen) wakes the lane once more.
+- New columns on `attention_resume_queue`: `woke_at`, `wake_request_id`, `wake_status`, `wake_count`.
+- Every attempt is logged in `attention_webhook_events` (`source_table='attention_resume_queue'`, `event='resume_ready'`, `row_id=<attention_id>`, `new_status=<lane>`, `request_id`). Skip reasons: `skipped_unknown_lane`, `skipped_placeholder`, `skipped_endpoint_disabled`, `skipped_missing_secret`, `error`.
+- Does not change `attention_items_webhook`, `notify_attention_webhook`, `lane_priority_queue_10_wake_lane`, or either new-job trigger. Does not claim jobs or submit applications.
+- Placeholder rule for lanes: never resume or submit a job whose notes, or whose attention summary, contain `[Sai to add`. The database now keeps such items waiting on Sai. If a lane ever receives one, release it with `h1b_db.py release-resume --attention-id <id> --fingerprint <fp> --reopen-for-sai`.
+- Lane routines: on any wake from their lane webhook, including `event='resume_ready'`, call `python3 /workspace/h1b_system/scripts/h1b_db.py claim-resume --owner <tsenta|applyengine> --limit 5`, finish each returned item with Sai's answer, and also run `lane-claim` for new jobs as before. The 2026-12-29 test showed both lanes already do this.
+- SQL: `docs/sql/2026-12-29_resume_ready_lane_wake.sql`.
+
+Verified 2026-12-29 3:24-3:27 PM PT with disposable `resumewaketest-*` rows:
+- Direct queue inserts for `tsenta` and `applyengine`: pg_net 296 and 297, both HTTP 200.
+- An update that left a row `queued` sent nothing. Moving it to `removed` and back to `queued` sent one new wake (pg_net 298, HTTP 200).
+- Approval path, ApplyEngine lane: approving the test item queued it and woke ApplyEngine (pg_net 303, HTTP 200). ApplyEngine claimed it via `claim_attention_resume` about 2 seconds later and then marked the disposable job `skipped` ("not a real job... No application submitted").
+- Approval path, Tsenta lane: woke TsentaBot (pg_net 309, HTTP 200). TsentaBot claimed it via `claim_attention_resume` about 7 seconds later.
+- Placeholder guard: approving a test item whose job notes contained `[Sai to add:` left it `needs_sai=true`, `waiting_on_sai`, with no queue row and no wake.
+- All test rows, events, outcomes, and lifecycle rows were deleted. The 280 `backfill_parked` attention rows and the 220 held `backfill:` jobs had identical hashes before and after. NetDocuments (`job-hold-170a57a34861a6e7`) stayed `waiting_on_sai`.
