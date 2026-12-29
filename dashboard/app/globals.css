@@ -589,6 +589,7 @@ a {
   background: var(--surface-1);
   color: var(--ink);
   padding: 10px 12px;
+  font-size: 16px;
 }
 
 .needs-grid {
@@ -657,6 +658,21 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.needs-actions .btn-primary,
+.needs-actions .btn-ghost,
+.needs-login .btn-primary {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+@media (max-width: 799px) {
+  .needs-detail {
+    order: -1;
+  }
 }
 
 @media (min-width: 800px) {
