@@ -18,7 +18,7 @@ export function NeedsApp() {
   const [source, setSource] = useState<string>("");
 
   const selected = useMemo(
-    () => items.find((item) => item.id === selectedId) || items[0] || null,
+    () => items.find((item) => item.id === selectedId) || null,
     [items, selectedId],
   );
 
@@ -43,7 +43,7 @@ export function NeedsApp() {
     setItems(payload.items || []);
     setSource(payload.source || "");
     const wanted = new URLSearchParams(window.location.search).get("id");
-    setSelectedId((current) => wanted || current || payload.items?.[0]?.id || null);
+    setSelectedId((current) => wanted || current);
   }, []);
 
   useEffect(() => {
@@ -86,8 +86,9 @@ export function NeedsApp() {
     }
     setAnswer("");
     const next = payload.items || [];
+    const index = items.findIndex((item) => item.id === selected.id);
     setItems(next);
-    setSelectedId(next[0]?.id || null);
+    setSelectedId(next[Math.min(Math.max(index, 0), Math.max(next.length - 1, 0))]?.id || null);
   }
 
   if (!configured) {
@@ -145,64 +146,64 @@ export function NeedsApp() {
       {items.length === 0 ? (
         <p className="needs-empty">Nothing needs you.</p>
       ) : (
-        <div className="needs-grid">
-          <section className="needs-list">
-            {items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="needs-row"
-                data-active={selected?.id === item.id}
-                onClick={() => {
-                  setSelectedId(item.id);
-                  setAnswer("");
-                }}
-              >
-                <strong>{item.company}</strong>
-                <span>{item.question || item.summary}</span>
-              </button>
-            ))}
-          </section>
-          {selected ? (
-            <section className="needs-detail">
-              <p className="header-meta">{selected.kind.replace(/_/g, " ")}</p>
-              <h2>{selected.company}</h2>
-              <p className="needs-question">{selected.question || selected.summary}</p>
-              {selected.summary && selected.summary !== selected.question ? (
-                <p className="needs-note">{selected.summary}</p>
-              ) : null}
-              {selected.note ? <p className="needs-note">{selected.note}</p> : null}
-              {selected.requires_human_words ? (
-                <p className="needs-note">This answer has to be in your own words.</p>
-              ) : null}
-              {selected.apply_url ? (
-                <a href={selected.apply_url} target="_blank" rel="noreferrer">
-                  Open posting
-                </a>
-              ) : null}
-              <label className="needs-label" htmlFor="need-answer">
-                Answer
-              </label>
-              <textarea
-                id="need-answer"
-                value={answer}
-                onChange={(event) => setAnswer(event.target.value)}
-                rows={5}
-              />
-              <div className="needs-actions">
-                <button className="btn-primary" type="button" disabled={busy || !answer.trim()} onClick={() => void act("answer")}>
-                  Save answer
+        <section className="needs-list">
+          {items.map((item) => {
+            const open = selected?.id === item.id;
+            return (
+              <article key={item.id} className="needs-card" data-active={open}>
+                <button
+                  type="button"
+                  className="needs-row"
+                  aria-expanded={open}
+                  onClick={() => {
+                    setSelectedId(open ? null : item.id);
+                    setAnswer("");
+                  }}
+                >
+                  <strong>{item.company}</strong>
+                  <span>{item.question || item.summary}</span>
                 </button>
-                <button className="btn-ghost" type="button" disabled={busy} onClick={() => void act("done")}>
-                  Done
-                </button>
-                <button className="btn-ghost" type="button" disabled={busy} onClick={() => void act("skip")}>
-                  Skip
-                </button>
-              </div>
-            </section>
-          ) : null}
-        </div>
+                {open ? (
+                  <div className="needs-detail">
+                    <p className="header-meta">{item.kind.replace(/_/g, " ")}</p>
+                    {item.summary && item.summary !== item.question ? (
+                      <p className="needs-note">{item.summary}</p>
+                    ) : null}
+                    {item.note ? <p className="needs-note">{item.note}</p> : null}
+                    {item.requires_human_words ? (
+                      <p className="needs-note">This answer has to be in your own words.</p>
+                    ) : null}
+                    {item.apply_url ? (
+                      <a href={item.apply_url} target="_blank" rel="noreferrer">
+                        Open posting
+                      </a>
+                    ) : null}
+                    <label className="needs-label" htmlFor="need-answer">
+                      Answer
+                    </label>
+                    <textarea
+                      id="need-answer"
+                      value={answer}
+                      onChange={(event) => setAnswer(event.target.value)}
+                      rows={4}
+                    />
+                    <div className="needs-actions">
+                      <button className="btn-primary" type="button" disabled={busy || !answer.trim()} onClick={() => void act("answer")}>
+                        Save answer
+                      </button>
+                      <button className="btn-ghost" type="button" disabled={busy} onClick={() => void act("done")}>
+                        Done
+                      </button>
+                      <button className="btn-ghost" type="button" disabled={busy} onClick={() => void act("skip")}>
+                        Skip
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </section>
       )}
     </main>
   );
