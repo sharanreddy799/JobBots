@@ -13,6 +13,7 @@ class UITableRow {
   addText(title, subtitle) {
     this.title = title;
     this.subtitle = subtitle || "";
+    return this;
   }
 }
 class UITable {
@@ -39,12 +40,18 @@ const context = {
   UITableRow,
   Safari: { open(url) { opened.push(url); } },
   Script: { complete() {} },
+  Font: {
+    semiboldSystemFont() { return "semibold"; },
+    systemFont() { return "system"; },
+  },
+  Color: { gray() { return "gray"; } },
 };
 
 vm.runInNewContext(script.replace(/\nmain\(\);\s*$/, "\n"), context, { timeout: 2000 });
 await context.main();
 assert.equal(rows.length, 2);
 assert.equal(rows[1].title, "Cloudflare: Required essay");
+assert.equal(rows[1].height, 78);
 rows[1].onSelect();
 assert.equal(opened[0], "https://jobbots-dashboard.vercel.app/needs?id=fx-essay-cloudflare");
 console.log("needs-smoke-test: list opens the matching Needs row");
