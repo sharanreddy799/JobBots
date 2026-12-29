@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   answerPatch,
+  closedNeeds,
   donePatch,
+  jobsToRehold,
   openNeeds,
+  reopenPatch,
   skipPatch,
   type NeedJob,
   type NeedRow,
@@ -74,5 +77,43 @@ describe("need actions", () => {
 
   it("dismisses a skipped row", () => {
     expect(skipPatch()).toEqual({ needs_sai: false, status: "dismissed" });
+  });
+
+  it("reopens a closed row for Sai", () => {
+    expect(reopenPatch()).toEqual({ needs_sai: true, status: "open" });
+  });
+});
+
+describe("closedNeeds", () => {
+  it("keeps done, skipped, and answered rows and drops rows still waiting on Sai", () => {
+    const jobs: NeedJob[] = [
+      { fingerprint: "fp-held", job_id: "1", status: "held", notes: "held", apply_url: null },
+    ];
+    const items = closedNeeds(
+      [
+        row({ id: "open" }),
+        row({ id: "done", status: "resolved", needs_sai: false, job_fingerprints: ["fp-held"] }),
+        row({ id: "skipped", status: "dismissed", needs_sai: false }),
+        row({ id: "answered", status: "open", needs_sai: false }),
+        row({ id: "backfill", source: "backfill_parked", status: "resolved", needs_sai: false }),
+      ],
+      jobs,
+    );
+    expect(items.map((item) => item.id)).toEqual(["done", "skipped", "answered"]);
+    expect(items[0]?.outcome).toBe("Done");
+    expect(items[1]?.outcome).toBe("Skipped");
+    expect(items[2]?.outcome).toBe("Answered");
+  });
+});
+
+describe("jobsToRehold", () => {
+  it("returns skipped non-backfill jobs so undo can put the hold back", () => {
+    const item = row({ id: "skipped", job_fingerprints: ["fp-skip", "fp-backfill", "fp-sent"] });
+    const jobs: NeedJob[] = [
+      { fingerprint: "fp-skip", job_id: "1", status: "skipped", notes: "needs transcript", apply_url: null },
+      { fingerprint: "fp-backfill", job_id: "2", status: "skipped", notes: "backfill: old hold", apply_url: null },
+      { fingerprint: "fp-sent", job_id: "3", status: "submitted", notes: "submitted", apply_url: null },
+    ];
+    expect(jobsToRehold(item, jobs)).toEqual(["fp-skip"]);
   });
 });

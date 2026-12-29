@@ -25,9 +25,10 @@ export type NeedItem = {
   requires_human_words: boolean;
   updated_at: string;
   apply_url: string;
+  outcome?: string;
 };
 
-export type NeedAction = "answer" | "done" | "skip";
+export type NeedAction = "answer" | "done" | "skip" | "undo";
 
 function linkedJobs(item: NeedRow, jobs: NeedJob[]): NeedJob[] {
   const fingerprints = new Set(item.job_fingerprints || []);
@@ -42,23 +43,47 @@ function jobsFinished(item: NeedRow, jobs: NeedJob[]): boolean {
   return linked.length > 0 && linked.every((job) => job.status === "submitted" || job.status === "skipped");
 }
 
+function toNeed(item: NeedRow, jobs: NeedJob[], outcome?: string): NeedItem {
+  const linked = linkedJobs(item, jobs)[0];
+  return {
+    id: item.id,
+    kind: item.kind || "",
+    company: (item.company || "").trim() || "Unknown",
+    question: (item.question || "").trim(),
+    summary: (item.summary || "").trim(),
+    note: (linked?.notes || "").trim(),
+    requires_human_words: item.requires_human_words === true,
+    updated_at: item.updated_at || "",
+    apply_url: linked?.apply_url || "",
+    outcome,
+  };
+}
+
 export function openNeeds(rows: NeedRow[], jobs: NeedJob[]): NeedItem[] {
   return rows
     .filter((item) => isOpenAttention(item) && !isExcludedAttention(item) && !jobsFinished(item, jobs))
-    .map((item) => {
-      const linked = linkedJobs(item, jobs)[0];
-      return {
-        id: item.id,
-        kind: item.kind || "",
-        company: (item.company || "").trim() || "Unknown",
-        question: (item.question || "").trim(),
-        summary: (item.summary || "").trim(),
-        note: (linked?.notes || "").trim(),
-        requires_human_words: item.requires_human_words === true,
-        updated_at: item.updated_at || "",
-        apply_url: linked?.apply_url || "",
-      };
-    });
+    .map((item) => toNeed(item, jobs));
+}
+
+function closedOutcome(item: NeedRow): string | null {
+  if (isExcludedAttention(item) || item.needs_sai === true) return null;
+  if (item.status === "resolved") return "Done";
+  if (item.status === "dismissed") return "Skipped";
+  if (item.status === "open") return "Answered";
+  return null;
+}
+
+export function closedNeeds(rows: NeedRow[], jobs: NeedJob[]): NeedItem[] {
+  return rows.flatMap((item) => {
+    const outcome = closedOutcome(item);
+    return outcome ? [toNeed(item, jobs, outcome)] : [];
+  });
+}
+
+export function jobsToRehold(item: NeedRow, jobs: NeedJob[]): string[] {
+  return linkedJobs(item, jobs)
+    .filter((job) => job.status === "skipped" && !(job.notes || "").toLowerCase().startsWith("backfill"))
+    .map((job) => job.fingerprint);
 }
 
 export function answerPatch(answer: string): {
@@ -83,4 +108,8 @@ export function donePatch(): { needs_sai: false; status: "resolved" } {
 
 export function skipPatch(): { needs_sai: false; status: "dismissed" } {
   return { needs_sai: false, status: "dismissed" };
+}
+
+export function reopenPatch(): { needs_sai: true; status: "open" } {
+  return { needs_sai: true, status: "open" };
 }
