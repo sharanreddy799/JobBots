@@ -4,22 +4,26 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import type { NeedItem } from "@/lib/needs";
 
-type NeedsPayload = { items?: NeedItem[]; error?: string; source?: string };
+type NeedsPayload = { items?: NeedItem[]; closed?: NeedItem[]; error?: string; source?: string };
+type NeedsView = "open" | "resolved";
 
 export function NeedsApp() {
   const [locked, setLocked] = useState<boolean | null>(null);
   const [configured, setConfigured] = useState(true);
   const [password, setPassword] = useState("");
   const [items, setItems] = useState<NeedItem[]>([]);
+  const [closed, setClosed] = useState<NeedItem[]>([]);
+  const [view, setView] = useState<NeedsView>("open");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState<string>("");
 
+  const visible = view === "open" ? items : closed;
   const selected = useMemo(
-    () => items.find((item) => item.id === selectedId) || null,
-    [items, selectedId],
+    () => visible.find((item) => item.id === selectedId) || null,
+    [visible, selectedId],
   );
 
   const load = useCallback(async () => {
@@ -31,6 +35,7 @@ export function NeedsApp() {
     if (response.status === 401) {
       setLocked(true);
       setItems([]);
+      setClosed([]);
       return;
     }
     if (!response.ok) {
@@ -41,6 +46,7 @@ export function NeedsApp() {
     setLocked(false);
     setError(null);
     setItems(payload.items || []);
+    setClosed(payload.closed || []);
     setSource(payload.source || "");
     const wanted = new URLSearchParams(window.location.search).get("id");
     setSelectedId((current) => wanted || current);
@@ -69,7 +75,7 @@ export function NeedsApp() {
     await load();
   }
 
-  async function act(action: "answer" | "done" | "skip") {
+  async function act(action: "answer" | "done" | "skip" | "undo") {
     if (!selected) return;
     setBusy(true);
     setError(null);
@@ -86,8 +92,15 @@ export function NeedsApp() {
     }
     setAnswer("");
     const next = payload.items || [];
-    const index = items.findIndex((item) => item.id === selected.id);
+    const nextClosed = payload.closed || [];
     setItems(next);
+    setClosed(nextClosed);
+    if (action === "undo") {
+      setView("open");
+      setSelectedId(selected.id);
+      return;
+    }
+    const index = items.findIndex((item) => item.id === selected.id);
     setSelectedId(next[Math.min(Math.max(index, 0), Math.max(next.length - 1, 0))]?.id || null);
   }
 
@@ -139,15 +152,44 @@ export function NeedsApp() {
           <h1>Needs you</h1>
         </div>
         <span className="header-meta tabular">
-          {items.length} open{source === "fixture" ? " · preview" : ""}
+          {view === "open" ? `${items.length} open` : `${closed.length} resolved`}
+          {source === "fixture" ? " · preview" : ""}
         </span>
       </header>
+      <div className="needs-tabs" role="tablist" aria-label="Needs lists">
+        <button
+          type="button"
+          role="tab"
+          className="btn-ghost"
+          aria-selected={view === "open"}
+          onClick={() => {
+            setView("open");
+            setSelectedId(null);
+            setAnswer("");
+          }}
+        >
+          Open
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="btn-ghost"
+          aria-selected={view === "resolved"}
+          onClick={() => {
+            setView("resolved");
+            setSelectedId(null);
+            setAnswer("");
+          }}
+        >
+          Resolved
+        </button>
+      </div>
       {error ? <p className="needs-error">{error}</p> : null}
-      {items.length === 0 ? (
-        <p className="needs-empty">Nothing needs you.</p>
+      {visible.length === 0 ? (
+        <p className="needs-empty">{view === "open" ? "Nothing needs you." : "Nothing resolved yet."}</p>
       ) : (
         <section className="needs-list">
-          {items.map((item) => {
+          {visible.map((item) => {
             const open = selected?.id === item.id;
             return (
               <article key={item.id} className="needs-card" data-active={open}>
@@ -162,6 +204,7 @@ export function NeedsApp() {
                 >
                   <strong>{item.company}</strong>
                   <span>{item.question || item.summary}</span>
+                  {item.outcome ? <span>{item.outcome}</span> : null}
                 </button>
                 {open ? (
                   <div className="needs-detail">
@@ -170,7 +213,7 @@ export function NeedsApp() {
                       <p className="needs-note">{item.summary}</p>
                     ) : null}
                     {item.note ? <p className="needs-note">{item.note}</p> : null}
-                    {item.requires_human_words ? (
+                    {view === "open" && item.requires_human_words ? (
                       <p className="needs-note">This answer has to be in your own words.</p>
                     ) : null}
                     {item.apply_url ? (
@@ -178,26 +221,36 @@ export function NeedsApp() {
                         Open posting
                       </a>
                     ) : null}
-                    <label className="needs-label" htmlFor="need-answer">
-                      Answer
-                    </label>
-                    <textarea
-                      id="need-answer"
-                      value={answer}
-                      onChange={(event) => setAnswer(event.target.value)}
-                      rows={4}
-                    />
-                    <div className="needs-actions">
-                      <button className="btn-primary" type="button" disabled={busy || !answer.trim()} onClick={() => void act("answer")}>
-                        Save answer
-                      </button>
-                      <button className="btn-ghost" type="button" disabled={busy} onClick={() => void act("done")}>
-                        Done
-                      </button>
-                      <button className="btn-ghost" type="button" disabled={busy} onClick={() => void act("skip")}>
-                        Skip
-                      </button>
-                    </div>
+                    {view === "open" ? (
+                      <>
+                        <label className="needs-label" htmlFor="need-answer">
+                          Answer
+                        </label>
+                        <textarea
+                          id="need-answer"
+                          value={answer}
+                          onChange={(event) => setAnswer(event.target.value)}
+                          rows={4}
+                        />
+                        <div className="needs-actions">
+                          <button className="btn-primary" type="button" disabled={busy || !answer.trim()} onClick={() => void act("answer")}>
+                            Save answer
+                          </button>
+                          <button className="btn-ghost" type="button" disabled={busy} onClick={() => void act("done")}>
+                            Done
+                          </button>
+                          <button className="btn-ghost" type="button" disabled={busy} onClick={() => void act("skip")}>
+                            Skip
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="needs-actions">
+                        <button className="btn-primary" type="button" disabled={busy} onClick={() => void act("undo")}>
+                          Undo
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ) : null}
               </article>

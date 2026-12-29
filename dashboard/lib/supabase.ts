@@ -52,6 +52,10 @@ export async function supabasePatch(path: string, key: string, body: unknown): P
   }
 }
 
+export async function fetchLimited<T>(path: string, key: string, limit: number): Promise<T[]> {
+  return (await supabaseGet<T[]>(`${path}&limit=${limit}`, key)) || [];
+}
+
 export async function fetchAll<T>(path: string, key: string): Promise<T[]> {
   const out: T[] = [];
   let offset = 0;

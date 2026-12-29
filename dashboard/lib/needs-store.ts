@@ -1,26 +1,36 @@
 import { fixtureDashboardRows } from "./fixture";
 import {
   answerPatch,
+  closedNeeds,
   donePatch,
+  jobsToRehold,
   openNeeds,
+  reopenPatch,
   skipPatch,
   type NeedAction,
   type NeedItem,
   type NeedJob,
   type NeedRow,
 } from "./needs";
-import { fetchAll, supabaseApiKey, supabasePatch } from "./supabase";
+import { fetchAll, fetchLimited, supabaseApiKey, supabasePatch } from "./supabase";
 
 const NEED_COLUMNS =
   "id,kind,company,summary,question,status,needs_sai,source,resume_state,requires_human_words,job_ids,job_fingerprints,updated_at";
 const JOB_COLUMNS = "fingerprint,job_id,status,notes,apply_url";
+const CLOSED_LIMIT = 40;
 
-const fixtureClosed = new Set<string>();
+const fixtureClosed = new Map<string, NeedRow>();
+const fixtureReopened = new Set<string>();
 
 function fixtureRows(): { rows: NeedRow[]; jobs: NeedJob[] } {
   const { jobs, attention } = fixtureDashboardRows(new Date());
   return {
-    rows: attention.map((item) => ({ ...item, job_ids: [], job_fingerprints: [] })),
+    rows: attention.map((item) => {
+      const closed = fixtureClosed.get(item.id);
+      if (closed) return closed;
+      if (fixtureReopened.has(item.id)) return { ...item, status: "open", needs_sai: true, job_ids: [], job_fingerprints: [] };
+      return { ...item, job_ids: [], job_fingerprints: [] };
+    }),
     jobs: jobs.map((job) => ({
       fingerprint: job.fingerprint,
       job_id: null,
@@ -35,34 +45,54 @@ export function needsUseFixture(): boolean {
   return !supabaseApiKey() && process.env.NODE_ENV !== "production";
 }
 
-export async function listNeeds(): Promise<NeedItem[]> {
-  if (needsUseFixture()) {
-    const { rows, jobs } = fixtureRows();
-    return openNeeds(
-      rows.filter((row) => !fixtureClosed.has(row.id)),
-      jobs,
-    );
-  }
+async function loadLive(): Promise<{ rows: NeedRow[]; jobs: NeedJob[]; closedRows: NeedRow[] }> {
   const key = supabaseApiKey();
   if (!key) throw new Error("SUPABASE_API_KEY not set");
-  const [rows, jobs] = await Promise.all([
+  const [rows, closedRows, jobs] = await Promise.all([
     fetchAll<NeedRow>(
       `/attention_items?select=${NEED_COLUMNS}&needs_sai=eq.true&status=eq.open&order=updated_at.desc`,
       key,
     ),
+    fetchLimited<NeedRow>(
+      `/attention_items?select=${NEED_COLUMNS}&needs_sai=eq.false&status=in.(open,resolved,dismissed)&order=updated_at.desc`,
+      key,
+      CLOSED_LIMIT,
+    ),
     fetchAll<NeedJob>(`/jobs?select=${JOB_COLUMNS}&status=eq.held&order=updated_at.desc`, key),
   ]);
-  return openNeeds(rows, jobs);
+  return { rows, closedRows, jobs };
+}
+
+export async function listNeeds(): Promise<{ items: NeedItem[]; closed: NeedItem[] }> {
+  if (needsUseFixture()) {
+    const { rows, jobs } = fixtureRows();
+    return { items: openNeeds(rows, jobs), closed: closedNeeds(rows, jobs) };
+  }
+  const { rows, closedRows, jobs } = await loadLive();
+  return { items: openNeeds(rows, jobs), closed: closedNeeds(closedRows, jobs) };
 }
 
 export async function actOnNeed(id: string, action: NeedAction, answer: string): Promise<void> {
-  const items = await listNeeds();
+  if (action === "undo") {
+    await undoNeed(id);
+    return;
+  }
+
+  const { items } = await listNeeds();
   const item = items.find((row) => row.id === id);
   if (!item) throw new Error("That need is no longer open.");
 
   if (needsUseFixture()) {
     if (action === "answer") answerPatch(answer);
-    fixtureClosed.add(id);
+    const { rows } = fixtureRows();
+    const row = rows.find((entry) => entry.id === id);
+    if (!row) throw new Error("That need is no longer open.");
+    fixtureReopened.delete(id);
+    fixtureClosed.set(id, {
+      ...row,
+      needs_sai: false,
+      status: action === "done" ? "resolved" : action === "skip" ? "dismissed" : "open",
+    });
     return;
   }
 
@@ -92,4 +122,43 @@ export async function actOnNeed(id: string, action: NeedAction, answer: string):
       );
     }
   }
+}
+
+async function undoNeed(id: string): Promise<void> {
+  const { closed } = await listNeeds();
+  if (!closed.some((row) => row.id === id)) throw new Error("That need is not in Resolved.");
+
+  if (needsUseFixture()) {
+    fixtureClosed.delete(id);
+    fixtureReopened.add(id);
+    return;
+  }
+
+  const key = supabaseApiKey();
+  if (!key) throw new Error("SUPABASE_API_KEY not set");
+  const rows = await fetchLimited<NeedRow>(
+    `/attention_items?select=${NEED_COLUMNS}&id=eq.${encodeURIComponent(id)}`,
+    key,
+    1,
+  );
+  const row = rows[0];
+  if (!row) throw new Error("That need is not in Resolved.");
+  const fingerprints = row.job_fingerprints || [];
+  const jobs = fingerprints.length
+    ? await fetchAll<NeedJob>(
+        `/jobs?select=${JOB_COLUMNS}&fingerprint=in.(${fingerprints.map((fp) => encodeURIComponent(fp)).join(",")})`,
+        key,
+      )
+    : [];
+  if (jobs.some((job) => job.status === "submitted")) {
+    throw new Error("That job was already submitted.");
+  }
+  for (const fingerprint of jobsToRehold(row, jobs)) {
+    await supabasePatch(
+      `/jobs?fingerprint=eq.${encodeURIComponent(fingerprint)}&status=eq.skipped`,
+      key,
+      { status: "held" },
+    );
+  }
+  await supabasePatch(`/attention_items?id=eq.${encodeURIComponent(id)}`, key, reopenPatch());
 }

@@ -560,6 +560,20 @@ a {
   margin-left: auto;
 }
 
+.needs-tabs {
+  display: flex;
+  gap: 8px;
+  margin: -4px 0 16px;
+  max-width: 960px;
+}
+
+.needs-tabs .btn-ghost {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
 .needs-head h1,
 .needs-login h1 {
   margin: 4px 0 0;
@@ -664,6 +678,11 @@ a {
   height: 44px;
   padding: 0 14px;
   font-size: 16px;
+}
+
+.needs-actions .btn-ghost {
+  border-color: var(--hairline-strong);
+  color: var(--ink);
 }
 
 @media (max-width: 1023px) {
