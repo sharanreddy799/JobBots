@@ -1,0 +1,14 @@
+; Example Asterisk ARI user for JobBots place_call.py
+; Copy into /etc/asterisk/ari.conf. Set a real password on the machine.
+; Put the same username and password in ASTERISK_ARI_USERNAME and
+; ASTERISK_ARI_PASSWORD. Do not commit those values.
+
+[general]
+enabled = yes
+pretty = yes
+allowed_origins = http://127.0.0.1:8088
+
+[jobbots]
+type = user
+read_only = no
+password = replace-me
