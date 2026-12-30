@@ -2,6 +2,7 @@ export type JobStatus = "new" | "claimed" | "submitted" | "held" | "skipped" | "
 
 export type JobRow = {
   fingerprint: string;
+  job_id?: string | null;
   company: string | null;
   title: string | null;
   status: JobStatus | null;
@@ -28,6 +29,9 @@ export type AttentionRow = {
   source: string | null;
   resume_state: string | null;
   updated_at: string | null;
+  plain_ask?: string | null;
+  job_ids?: string[] | null;
+  job_fingerprints?: string[] | null;
 };
 
 export type DailyBucket = {
@@ -86,6 +90,10 @@ export type AttentionItem = {
   title: string;
   summary: string;
   created_pt: string;
+  company?: string;
+  role?: string;
+  due?: string;
+  url?: string;
 };
 
 export type MetricsKpis = {

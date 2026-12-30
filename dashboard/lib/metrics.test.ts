@@ -226,6 +226,8 @@ describe("buildMetricsSnapshot", () => {
     expect(snap.recent_jobs.find((j) => j.status === "submitted")?.latency_min).toBeGreaterThan(0);
     expect(snap.attention_items).toHaveLength(1);
     expect(snap.attention_items[0].id).toBe("essay-1");
+    expect(snap.attention_items[0].summary).toBe('Write the required essay: "Why this company?"');
+    expect(snap.attention_items[0].title).toContain("Acme");
     expect(snap.updated_at_pt).toContain("PT");
     expect(snap.recent_jobs.find((j) => j.status === "submitted")?.lane).toBe("tsenta");
     expect(snap.lanes.map((lane) => lane.lane)).toEqual(["tsenta"]);

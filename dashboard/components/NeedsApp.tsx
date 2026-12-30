@@ -19,6 +19,7 @@ export function NeedsApp() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState<string>("");
+  const [showDetails, setShowDetails] = useState(false);
 
   const visible = view === "open" ? items : closed;
   const selected = useMemo(
@@ -193,34 +194,52 @@ export function NeedsApp() {
             const open = selected?.id === item.id;
             return (
               <article key={item.id} className="needs-card" data-active={open}>
-                <button
-                  type="button"
-                  className="needs-row"
-                  aria-expanded={open}
-                  onClick={() => {
-                    setSelectedId(open ? null : item.id);
-                    setAnswer("");
-                  }}
-                >
+                <div className="needs-row">
                   <strong>{item.company}</strong>
-                  <span>{item.question || item.summary}</span>
-                  {item.outcome ? <span>{item.outcome}</span> : null}
-                </button>
+                  {item.role ? (
+                    item.apply_url ? (
+                      <a className="needs-role" href={item.apply_url} target="_blank" rel="noreferrer">
+                        {item.role}
+                      </a>
+                    ) : (
+                      <span className="needs-role">{item.role}</span>
+                    )
+                  ) : null}
+                  <button
+                    type="button"
+                    className="needs-ask"
+                    aria-expanded={open}
+                    onClick={() => {
+                      setSelectedId(open ? null : item.id);
+                      setAnswer("");
+                      setShowDetails(false);
+                    }}
+                  >
+                    <span>{item.ask || item.question || item.summary}</span>
+                    {item.due ? <span className="needs-due">{item.due}</span> : null}
+                    {item.outcome ? <span>{item.outcome}</span> : null}
+                  </button>
+                </div>
                 {open ? (
                   <div className="needs-detail">
-                    <p className="header-meta">{item.kind.replace(/_/g, " ")}</p>
-                    {item.summary && item.summary !== item.question ? (
-                      <p className="needs-note">{item.summary}</p>
+                    {item.apply_url ? (
+                      <a href={item.apply_url} target="_blank" rel="noreferrer">
+                        {item.role || "Open posting"}
+                      </a>
                     ) : null}
-                    {item.note ? <p className="needs-note">{item.note}</p> : null}
                     {view === "open" && item.requires_human_words ? (
                       <p className="needs-note">This answer has to be in your own words.</p>
                     ) : null}
-                    {item.apply_url ? (
-                      <a href={item.apply_url} target="_blank" rel="noreferrer">
-                        Open posting
-                      </a>
+                    {item.details ? (
+                      <button
+                        type="button"
+                        className="btn-ghost needs-details-toggle"
+                        onClick={() => setShowDetails((value) => !value)}
+                      >
+                        {showDetails ? "Hide details" : "Details"}
+                      </button>
                     ) : null}
+                    {showDetails && item.details ? <p className="needs-note">{item.details}</p> : null}
                     {view === "open" ? (
                       <>
                         <label className="needs-label" htmlFor="need-answer">

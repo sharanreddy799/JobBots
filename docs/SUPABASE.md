@@ -69,7 +69,7 @@ One row per job, keyed by `fingerprint`.
 
 Sai chose a Supabase table for user-facing blockers so SystemObserver can query them instead of reading `user_blockers.json`.
 
-`public.attention_items` columns: `id` (text primary key), `kind`, `needs_sai`, `company`, `summary`, `question`, `job_ids` (text array), `status` (`open`, `resolved`, `dismissed`), `updated_at`.
+`public.attention_items` columns: `id` (text primary key), `kind`, `needs_sai`, `company`, `summary`, `question`, `job_ids` (text array), `status` (`open`, `resolved`, `dismissed`), `updated_at`. Optional `plain_ask` (nullable text) is a one-sentence human ask for the Needs page and widgets; when it is null the dashboard derives that line.
 
 Indexes: `attention_items_open_needs_sai_idx` on `(needs_sai, status, updated_at)` and `attention_items_company_idx` on `(company)`.
 

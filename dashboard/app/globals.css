@@ -632,11 +632,38 @@ a {
   color: var(--ink);
 }
 
+.needs-ask {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
 .needs-row span,
 .needs-note,
 .needs-empty,
 .needs-login p {
   color: var(--ink-muted);
+}
+
+.needs-role {
+  color: var(--ink);
+}
+
+.needs-due {
+  color: var(--ink-subtle);
+  font-size: 12px;
+}
+
+.needs-details-toggle {
+  justify-self: start;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
 }
 
 .needs-detail {
@@ -705,5 +732,10 @@ a {
 
   .row-role {
     grid-column: 1 / -1;
+  }
+
+  .row-company,
+  .row-role {
+    white-space: normal;
   }
 }

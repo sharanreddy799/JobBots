@@ -3,9 +3,9 @@ import { DAYS, RANGE_DAYS, TRACTION_KINDS, parseRange, windowStartUtcIso } from 
 import type { MetricsRange } from "./types";
 
 const JOB_COLUMNS =
-  "fingerprint,company,title,status,ats,location,detected_at,applied_at,updated_at,posted_at,posted_at_precision,owner,notes,apply_url";
+  "fingerprint,job_id,company,title,status,ats,location,detected_at,applied_at,updated_at,posted_at,posted_at_precision,owner,notes,apply_url";
 const ATTENTION_COLUMNS =
-  "id,kind,company,summary,question,status,needs_sai,source,resume_state,updated_at";
+  "id,kind,company,summary,question,status,needs_sai,source,resume_state,updated_at,plain_ask,job_ids,job_fingerprints";
 
 export function supabaseRestBase(): string {
   const raw = (process.env.SUPABASE_URL || "https://kbfncgvdhlehlqdjirif.supabase.co").replace(/\/$/, "");
@@ -117,5 +117,30 @@ export async function fetchDashboardRows(
   for (const item of [...openAttention, ...tractionAttention]) {
     if (item.id) attentionById.set(item.id, item);
   }
-  return { jobs: [...byId.values()], attention: [...attentionById.values()] };
+  const attention = [...attentionById.values()];
+  const missingFingerprints = [
+    ...new Set(attention.flatMap((item) => item.job_fingerprints || []).filter((fp) => fp && !byId.has(fp))),
+  ];
+  const missingJobIds = [
+    ...new Set(
+      attention
+        .flatMap((item) => item.job_ids || [])
+        .filter((id) => id && ![...byId.values()].some((job) => job.job_id === id || job.fingerprint === id)),
+    ),
+  ];
+  if (missingFingerprints.length) {
+    const extra = await fetchAll<JobRow>(
+      `/jobs?select=${JOB_COLUMNS}&fingerprint=in.(${missingFingerprints.map((fp) => encodeURIComponent(fp)).join(",")})`,
+      key,
+    );
+    for (const job of extra) byId.set(job.fingerprint, job);
+  }
+  if (missingJobIds.length) {
+    const extra = await fetchAll<JobRow>(
+      `/jobs?select=${JOB_COLUMNS}&job_id=in.(${missingJobIds.map((id) => encodeURIComponent(id)).join(",")})`,
+      key,
+    );
+    for (const job of extra) byId.set(job.fingerprint, job);
+  }
+  return { jobs: [...byId.values()], attention };
 }
