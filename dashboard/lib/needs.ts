@@ -43,7 +43,10 @@ function linkedJobs(item: NeedRow, jobs: NeedJob[]): NeedJob[] {
   const fingerprints = new Set(item.job_fingerprints || []);
   const ids = new Set(item.job_ids || []);
   return jobs.filter(
-    (job) => fingerprints.has(job.fingerprint) || (job.job_id ? ids.has(job.job_id) : false),
+    (job) =>
+      fingerprints.has(job.fingerprint) ||
+      ids.has(job.fingerprint) ||
+      (job.job_id ? ids.has(job.job_id) : false),
   );
 }
 

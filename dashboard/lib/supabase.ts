@@ -100,7 +100,7 @@ export async function fetchDashboardRows(
   const [windowJobs, openJobs, openAttention, tractionAttention] = await Promise.all([
     fetchAll<JobRow>(jobsPath(parsed, now), key),
     fetchAll<JobRow>(
-      `/jobs?select=${JOB_COLUMNS}&status=in.(new,claimed)&order=updated_at.desc`,
+      `/jobs?select=${JOB_COLUMNS}&status=in.(new,claimed,held)&order=updated_at.desc`,
       key,
     ),
     fetchAll<AttentionRow>(

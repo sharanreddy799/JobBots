@@ -104,6 +104,35 @@ describe("openNeeds", () => {
     expect(items[0]?.apply_url).toBe("https://example.com/zoom");
     expect(items[0]?.ids).toEqual(["job-hold-zoom-a", "job-hold-zoom-b"]);
   });
+
+  it("shows Prophet's role and posting when job_ids stores the fingerprint", () => {
+    const items = openNeeds(
+      [
+        row({
+          id: "prophet-security-no-ai-essay",
+          kind: "required_essay",
+          company: "Prophet Security",
+          question: "Why are you interested in this role at Prophet Security in a few sentences without using AI?",
+          summary: "Held Dec 29 backlog clear: required essay asks why interested.",
+          job_ids: ["3e0777d23bc776d26555403546eb8dfacdbb9342"],
+          job_fingerprints: [],
+        }),
+      ],
+      [
+        {
+          fingerprint: "3e0777d23bc776d26555403546eb8dfacdbb9342",
+          job_id: "021da6e5-4e31-4f51-ad1a-d8127b4260d8",
+          company: "Prophet Security",
+          title: "Senior Software Engineer, Backend",
+          status: "held",
+          notes: "held for essay",
+          apply_url: "https://jobs.ashbyhq.com/prophet-security/021da6e5-4e31-4f51-ad1a-d8127b4260d8",
+        },
+      ],
+    );
+    expect(items[0]?.role).toBe("Senior Software Engineer, Backend");
+    expect(items[0]?.apply_url).toBe("https://jobs.ashbyhq.com/prophet-security/021da6e5-4e31-4f51-ad1a-d8127b4260d8");
+  });
 });
 
 describe("need actions", () => {

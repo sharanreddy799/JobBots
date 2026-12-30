@@ -235,6 +235,39 @@ describe("buildMetricsSnapshot", () => {
     expect(snap.latency_buckets.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(4);
   });
 
+  it("links an attention row to its job when job_ids holds the fingerprint", () => {
+    const snap = buildMetricsSnapshot(
+      [
+        job({
+          fingerprint: "3e0777d23bc776d26555403546eb8dfacdbb9342",
+          job_id: "021da6e5-4e31-4f51-ad1a-d8127b4260d8",
+          company: "Prophet Security",
+          title: "Senior Software Engineer, Backend",
+          status: "held",
+          notes: "backfill:claims+tracker; orig_status=held",
+          apply_url: "https://jobs.ashbyhq.com/prophet-security/021da6e5-4e31-4f51-ad1a-d8127b4260d8",
+        }),
+      ],
+      [
+        attention({
+          id: "prophet-security-no-ai-essay",
+          company: "Prophet Security",
+          question: "Why are you interested in this role at Prophet Security in a few sentences without using AI?",
+          summary: "Held Dec 29 backlog clear: required essay asks why interested.",
+          job_ids: ["3e0777d23bc776d26555403546eb8dfacdbb9342"],
+          job_fingerprints: ["3e0777d23bc776d26555403546eb8dfacdbb9342"],
+        }),
+      ],
+      NOW,
+    );
+    expect(snap.attention_items).toHaveLength(1);
+    expect(snap.attention_items[0]?.title).toBe("Prophet Security · Senior Software Engineer, Backend");
+    expect(snap.attention_items[0]?.role).toBe("Senior Software Engineer, Backend");
+    expect(snap.attention_items[0]?.url).toBe(
+      "https://jobs.ashbyhq.com/prophet-security/021da6e5-4e31-4f51-ad1a-d8127b4260d8",
+    );
+  });
+
   it("groups 14-day throughput and median latency by apply lane", () => {
     const snap = buildMetricsSnapshot(
       [

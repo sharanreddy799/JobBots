@@ -66,6 +66,15 @@ async function loadLinkedJobs(rows: NeedRow[], key: string): Promise<NeedJob[]> 
         key,
       )),
     );
+    const leftover = jobIds.filter((id) => !jobs.some((job) => job.job_id === id || job.fingerprint === id));
+    if (leftover.length) {
+      jobs.push(
+        ...(await fetchAll<NeedJob>(
+          `/jobs?select=${JOB_COLUMNS}&fingerprint=in.(${leftover.map((id) => encodeURIComponent(id)).join(",")})`,
+          key,
+        )),
+      );
+    }
   }
   const byFingerprint = new Map<string, NeedJob>();
   for (const job of jobs) byFingerprint.set(job.fingerprint, job);

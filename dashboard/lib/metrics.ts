@@ -713,7 +713,7 @@ export function buildMetricsSnapshot(
 
   const attentionItems: AttentionItem[] = dedupeNeeds(
     attentionRows.filter(isOpenAttention).map((item) => {
-      const job = linkedAttentionJob(item, jobs);
+      const job = linkedAttentionJob(item, rawJobs);
       const company = (item.company || job?.company || "").trim();
       const role = (job?.title || roleFromQuestion(item.question, company) || "").trim();
       const ask = plainAsk(item);
