@@ -70,6 +70,7 @@ flowchart TD
 
     subgraph Coord["3. Coordination (SAGA)"]
         JO[JobOps<br/>dedupe + filters + lane choice<br/>+ resume track selection]
+        SB[(Supabase jobs table<br/>h1b_db.py CLI<br/>approved, not live yet)]
     end
 
     subgraph Lanes["4. Application Lanes"]
@@ -82,6 +83,10 @@ flowchart TD
         LI[LinkedIn Bot<br/>outreach on hiring posts]
     end
 
+    subgraph Inbound["Parallel: Inbound Recruiter Traction"]
+        PT[ProfileTraction<br/>LinkedIn + external profile traction strategy<br/>weekly traction metrics]
+    end
+
     SL --> ES
     CM --> ES
     AS --> ES
@@ -92,12 +97,21 @@ flowchart TD
     AE --> JO
     JO --> N
     JO -.-> LI
+    ES -. push .-> SB
+    SB -. claim / update .-> TB
+    SB -. claim / update .-> AE
+    JO -. digest / export .-> SB
+    PT -. coordinates profile optimization .-> LI
 
     classDef coord fill:#e0f7fa,stroke:#006064,stroke-width:2px
     class JO coord
 ```
 
 **Key point:** JobOps sits in the middle and coordinates. EarlySignal detects → JobOps decides the lane and resume track → TsentaBot or ApplyEngine applies → JobOps logs the result.
+
+**Coordination layer (approved 2026-12-21, not live yet):** A Supabase Postgres `jobs` table plus the shared Python CLI `h1b_db.py`. EarlySignal pushes verified leads, TsentaBot / ApplyEngine claim and update rows through narrow SQL queries, and JobOps reads digests. This cuts relay hops and per-job Notion writes while keeping zero duplication and 60-day dedupe. See [`docs/SUPABASE.md`](docs/SUPABASE.md) and [`config/supabase_ontology.yaml`](config/supabase_ontology.yaml).
+
+**Parallel path — inbound traction:** ProfileTraction owns LinkedIn and external profile traction strategy (YC Work at a Startup, Wellfound, Handshake, GitHub visibility). It works with the LinkedIn Bot on profile optimization and complements the outbound application lanes by increasing inbound recruiter traction. It does not own job applications.
 
 **Locked rules that apply everywhere** (see `LOCKED_RULES.yaml`):
 - Always answer **No** to AI-application questions
@@ -119,10 +133,15 @@ The system is a set of specialized long-lived bots that share files and a tracke
 | **TsentaBot** *(optional)* | Owns Tsenta auto-apply lane (supported ATS) | Routed matches from JobOps | Submitted applications |
 | **ApplyEngine** | Direct ATS applications for boards Tsenta does not support | Routed matches from JobOps | Submitted applications |
 | **LinkedIn Bot** | Profile alignment + targeted outreach | Hiring posts / recruiter signals | Outreach messages |
+| **ProfileTraction** | Owns LinkedIn & external profile traction strategy; coordinates with LinkedIn Bot; tracks weekly traction metrics | Profile analytics, LinkedIn + YC / Wellfound / Handshake / GitHub profiles | Recommended profile updates + weekly traction metrics |
 
 **Shared state**: `/workspace/h1b_system/` (configs, intake JSONL, queue, tracker). Notion for human visibility. Shared tracker for de-duplication across lanes.
 
+**Supabase coordination layer** *(approved 2026-12-21, not live yet)*: a `jobs` table in Supabase Postgres plus the Python-first `h1b_db.py` CLI. EarlySignal `push`es, TsentaBot / ApplyEngine `claim` + `update`, and JobOps runs `digest` + `export`. Details: [`docs/SUPABASE.md`](docs/SUPABASE.md); schema, permissions, and queries: [`config/supabase_ontology.yaml`](config/supabase_ontology.yaml).
+
 **Flow**: EarlySignal detects → **JobOps coordinates (SAGA)** → TsentaBot or ApplyEngine applies with tailored resume → JobOps logs to Notion.
+
+**Inbound traction (parallel)**: ProfileTraction recommends LinkedIn / external profile improvements → LinkedIn Bot applies approved LinkedIn changes → weekly traction metrics (InMails, views, profile changes).
 
 ## Locked Rules (all bots must follow)
 - **Sponsorship**: Default answer "No". Explicit "Yes" only if the role posting states sponsorship is available.
@@ -140,6 +159,8 @@ The system is a set of specialized long-lived bots that share files and a tracke
 - `shared_config.yaml` — central config (**change `jobs_gmail` and blacklist first**)
 - `LOCKED_RULES.yaml` — permanent rules snapshot
 - `docs/ARCHITECTURE.md` — SAGA-style coordination flow
+- `docs/SUPABASE.md` — Supabase coordination layer (`jobs` table, `h1b_db.py`, chunked backfill, narrow SQL)
+- `config/supabase_ontology.yaml` — Supabase `jobs` schema, per-bot operations, query patterns
 - `docs/RESUME_RULES.md` — how resumes are created and tailored (agent-agnostic)
 - `docs/RESUME_MEMORY.md` — permanent resume memory that must never be lost
 - `docs/AGENT_GUIDE.md` — works for Claude, Codex, Gemini, Grok, or any agent
@@ -204,4 +225,4 @@ Latency-first polling + email backstop pattern, modular resume approach, locked 
 
 **Candidate**: Sai Sharan Karam (mid-level SWE, Troy MS CS, Infor/Auger background). Jobs Gmail: saikaram2008@gmail.com. Focus: prep + high-agency applications.
 
-Last updated: 2026-12-18
+Last updated: 2026-12-21

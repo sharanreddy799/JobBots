@@ -4,6 +4,7 @@
 earlysignal:
   poller_daemon: continuous (30s cycle, 7:00 AM–5:00 PM)
   poller_sources: Greenhouse, Lever, Ashby, Workday, Avature, Amazon, Microsoft, SmartRecruiters (60 boards added 2026-12-18; same window, tier intervals)
+  startup_boards: 110 priority_startup boards (3-min fast group) after 2026-12-21 high-agency startup expansion (+63 new, 37 promoted); see config/earlysignal_startup_boards.md
   queue_watch: "*/5 7-17 * * *"  # every 5 min during window
   evening_hiring_post_search: "15 17,19,21 * * *"  # 5:15, 7:15, 9:15 PM
 
@@ -22,7 +23,18 @@ jobops:
   weekly_coverage_expansion: "0 8 * * 1"  # Mondays 8:00 AM
 
 linkedin:
-  inbox_check: "49 6-16 * * 1-5"  # hourly weekdays
+  inbox_check: paused  # paused 2026-12-23 ~11:25 PM CT per Sai 11:23 PM CT event-driven directive; was "49 6-16 * * 1-5" hourly weekdays
 
 apply_engine:
   mode: push-driven on handoffs
+
+# 2026-12-24 8:55 PM CT: new-job intake is event-driven (no schedule, no poller).
+new_job_intake:
+  jobops_new_job_webhook: "trigger jobs_25_new_job_webhook -> routine 'New job intake + lane routing (webhook)' (new-job-intake-lane-routing-webhook), on insert/return of an unowned jobs row with status=new"
+  new_job_lead_webhook: "trigger jobs_25_new_lead_webhook -> routine 'New job lead webhook router' (new-job-lead-webhook-router); parallel path added the same evening, both enabled"
+
+# 2026-12-25: EarlySignal polling resumed + lane priority queue wake trigger
+lane_priority_queue_wake:
+  trigger: "lane_priority_queue_10_wake_lane (AFTER INSERT ON public.lane_priority_queue WHEN status='queued') -> notify_lane_queue_webhook()"
+  endpoints_table: "public.lane_webhook_endpoints (tsenta + applyengine; disabled placeholders until lane webhook URLs/secrets are enabled)"
+  earlysignal_polling: "resumed active 2026-12-25 (poller.py --daemon continuous 30s cycle, 07:00-17:00 PT)"

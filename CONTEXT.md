@@ -2,6 +2,29 @@
 
 Living log of durable rules, architectural decisions, and chat context for current and future agents. Keep this file updated and committed whenever an important operational decision is made.
 
+## 2026-12-21 — EarlySignal: Microsoft Fabric / OneLake high-priority keyword signal (Sai via LinkedIn)
+- **Ask:** track Microsoft Fabric / OneLake engineering openings across H-1B sponsor companies.
+- **Change:** `filters.yaml` block `high_priority_keyword_signals` (patterns `microsoft fabric`, `ms fabric`, `onelake`/`one lake`/`one-lake`, case-insensitive, word boundaries). `poller.py` and `alert_ingest.py` boost an already-passing lead to `priority: high` and tag `signals: ["fabric_signal"]`. Plain "fabric" (clothing, Azure Service Fabric) does not match. Hard filters unchanged; no schedule change.
+- **Coverage:** all 36 sponsors from the LinkedIn Fabric scan are already polled; Microsoft via bespoke board; UiPath and Sazabi already polled. No verified supported board for LSEG (Workday, HTTP 429 at check), Milliman (UKG), Lumen (Eightfold), IFS (HTTP 429), Osmos (nonsponsor, page did not load). No boards added or re-tiered.
+- **Details:** `config/earlysignal_fabric_signal.md`.
+
+## 2026-12-21 1:15 PM PT — EarlySignal: high-agency startup coverage (Sai [pt155u])
+- **Ask:** Sai: "Common do try startups as well which want high agency".
+- **Before:** 1,992 loaded boards. Only 10 were tier `priority_startup` (3-min fast group). Many startup boards sat in `rest` (20–60 min), `C` (20 min) or `us_software` (60 min). The title gate dropped bare "Founding Engineer" (`title_not_se_ic`).
+- **Change (runtime, shared machine):** added **63 new startup boards** (Ashby 50, Greenhouse 12, Lever 1), each verified live (HTTP 200 + live jobs), and promoted **37 existing startup boards** (from rest/C/us_software) to `priority_startup`. `priority_startup` is now **110 boards** (Ashby 86, Greenhouse 23, Lever 1), polled every 3 min with Tier A. Loaded boards: 1,992 → 2,055.
+- **Title gate:** `earlysignal/filters.yaml` `title_phrases` += `founding engineer` (IC only; Staff/Manager/Intern/mobile rejects and FDE exclusion unchanged).
+- **Excluded:** Anduril, Palantir, Shield AI, Skydio (defense), Auger, SipX, Slight Edge AI, RapidCrew, Salesforce, Coinbase, Chainguard; `nonsponsor` boards not promoted. Dropped `ashby/magic` (Loyalist, not Magic AI).
+- **Board list:** `config/earlysignal_startup_boards.md`.
+- **Activation:** the daemon reloads the board list and filters.yaml every cycle; it picked up all 100 boards at 1:22 PM PT (PID 756333, no restart). First pass enqueued Resend Data Engineer and Meow Software Engineer x2 (Meow JDs require US citizenship/PR, no sponsorship).
+- **Backups:** `*.bak-20261221-startups`.
+
+## 2026-12-18 6:10 PM PT — Monthly Branch Workflow (Sai standing rule)
+- **Rule:** Every month, create a new branch named `month-YYYY-MM` from `main` in `sharanreddy799/JobBots`, starting with `month-2026-12`. Commit all ongoing changes, rule/config/schedule updates, experiments, and iterations for that month to that month's branch, **not directly to `main`**.
+- **Merge back:** At month end or when ready, merge or open a PR from `month-YYYY-MM` back to `main`.
+- **Current branch:** `month-2026-12`, cut from `main` at `dc420cb` on 2026-12-18.
+- **Scope:** JobOps, EarlySignal, TsentaBot, ApplyEngine, AlertSubscriber, and LinkedIn. This extends the locked GitHub source-of-truth rule: commits still go to `sharanreddy799/JobBots`, but onto the current monthly branch.
+- **Recorded in:** `LOCKED_RULES.yaml` and `shared_config.yaml` (`monthly_branch_workflow`); runtime `shared_config.yaml` and `job-tracker/SHARED_RULES.md` on the shared machine.
+
 ## 2026-12-18 6:03 PM PT — Four Filter Relaxations (Sai approved)
 - **1. Years cap <=7 (was <=5):** apply when the minimum required experience is 7 years or fewer (or a range whose low end is <= 7). Still skip 8+ years, pure people-management, Principal/Director/VP/Staff. **Amazon SDE III / Senior SDE / L6 stays skipped** even at 5+ years.
 - **2. Adjacent stack OK:** Go, Kotlin, C#, Ruby, LangChain/LangGraph on backend / full-stack / AI-application roles are no longer a skip. Resumes stay **100% honest** — never claim a language/framework the candidate has not used. Still skip pure C/C++, embedded, firmware, kernel, mobile (iOS/Android/Swift), PHP, SAP/Salesforce/ERP, no-sponsorship, clearance/federal/FedRAMP IL5.
@@ -43,3 +66,10 @@ Living log of durable rules, architectural decisions, and chat context for curre
 - **LinkedIn:** Hourly weekday inbox check active; hiring-post search and outreach routines currently paused.
 - **SponsorList & CareersMapper:** On-demand / woken by JobOps's weekly Monday 8:00 AM PT coverage-expansion routine.
 - **Legacy bots (paused):** JobLine, JOB LEADS FINDER, MeeBoss.
+
+## 2026-12-24 — Queue processing, latency metrics, no backfill of older held jobs (Sai 1:51 AM CT)
+- **No backfill (LOCKED):** "Do not backfill the older held jobs. Leave them as is." The 280 `attention_items` with `source='backfill_parked'` and their backfill held jobs must not be inserted, updated, deleted, unparked, resumed, or enqueued.
+- **JobOps request queue:** `public.jobops_request_queue` is a durable FIFO queue (priority desc, id asc). RPCs: `enqueue_jobops_request`, `claim_jobops_requests` (FOR UPDATE SKIP LOCKED, reclaims claims older than 60 min), `finish_jobops_request`. Runtime CLI: `h1b_db.py request-enqueue | request-claim | request-finish | request-list`. JobOps enqueues incoming requests and drains them in order on each wake (webhook, Gmail trigger, or explicit command). No poller.
+- **Attention resume queue:** `public.attention_resume_queue` (seq = FIFO by time ready). Triggers `attention_items_40_resume_queue` and `jobs_40_resume_queue` keep it in sync. View `v_attention_resume_queue`. `claim_attention_resume` now claims the next queued items in seq order. A released claim re-enters at its original seq. Parked backfill holds, Amazon identity verification, and dismissed items are never queued.
+- **Latency metrics:** `public.job_latency_metrics`, written by trigger `jobs_50_latency_metrics` when a job becomes `submitted`. New nullable `jobs.posted_at_precision`. post->apply is computed only when precision is `exact`; if `posted_at` is missing only detect->apply is recorded. Views `v_job_latency_overall`, `v_job_latency_summary`. Shared summary: `/workspace/h1b_system/metrics/application_latency_summary.json` (`h1b_db.py latency-metrics`). Existing submitted rows were copied read-only (`history_seed_readonly`); jobs rows were not changed.
+- SQL: `docs/sql/2026-12-24_job76_queue_processing_and_latency_metrics.sql`.

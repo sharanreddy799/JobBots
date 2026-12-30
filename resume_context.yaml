@@ -1,0 +1,721 @@
+version: "1.0"
+updated_at: "2026-12-25 08:25 CT"
+canonical_usage_rule: "All JobBots resume creation and tailoring must load this file as the sole source of truth for roles, stories, metrics, approved skills, and do-not-claim exclusions."
+
+sources_read:
+  - "/workspace/job-tracker/SHARED_RULES.md"
+  - "/workspace/job-tracker/resumes/SaiKaram_SWE_20261207_base_v5.tex"
+  - "/workspace/job-tracker/resumes/SaiKaram_SWE_20261027_base_v4.tex"
+  - "/workspace/job-tracker/resumes/metrics/SaiKaram_SWE_20261112_metrics_default.tex"
+  - "/workspace/job-tracker/resumes/modular/bullet_bank.yaml"
+  - "/workspace/job-tracker/knowledge/bullets.md"
+  - "/workspace/h1b_system/tsenta/resume_profiles_backup_20261201_1202PST.json"
+  - "/workspace/h1b_system/tsenta/resume_instructions_backup_20261207_0633PT.txt"
+  - "/workspace/h1b_system/tsenta/work_1225_supabase/profile.json"
+  - "/workspace/h1b_system/resume_experience_bank.yaml"
+  - "sharanreddy799/JobBots month-2026-12 docs/RESUME_RULES.md"
+
+candidate:
+  name: "Sai Sharan Karam"
+  location: "Seattle, WA (open to relocation)"
+  linkedin: "https://www.linkedin.com/in/saisharankaram"
+  email_on_resume: "saikaram2008@gmail.com"
+  github: "https://github.com/sharanreddy799"
+  portfolio: "https://saisharankaram-github-io.vercel.app"
+  phone_policy: "Phone number is intentionally omitted from this bank. Do not copy a phone number into this file or into GitHub."
+  application_blacklist:
+    - company: "Auger"
+      rule: "Auger is Sai's personal application blacklist. Never apply to Auger. Auger experience always stays on the resume."
+
+tailoring_rules:
+  bullet_formula: "Google XYZ: Accomplished [X] as measured by [Y] by doing [Z]. Order may flex. Outcome, a measure, and the how/tech are all required. Plain verbs, varied openings, one line or at most about two lines. No em dashes. No AI buzzwords (leveraged, spearheaded, cutting-edge, seamless, robust, dynamic, synergy, utilize, passionate, innovative, fostering, delve)."
+  star_usage: "Each story stores Situation, Task, Action, and Result. Tailor by selecting the stories whose tags match the JD, then rewrite only the xyz_bullets. Do not add facts that are not in the story, an approved metric, or an allowed JD expansion."
+  layout:
+    pages: 1
+    fill: "Fill at least one full page to the bottom margin. No large white space. A half-empty page fails and must be regenerated."
+    typical_density: "About 7-8 Auger bullets, 3 Quadrant bullets, 4-5 Infor bullets, plus Projects and categorized Skills."
+    specificity: "Bullets must name concrete technologies, the system or feature built, and the scale or result."
+    template: "/workspace/job-tracker/resumes/SaiKaram_SWE_20261207_base_v5.tex"
+    summary: "A concise 2-3 line summary matched to the target role is used on tailored resumes. For SDE I, use a shorter hands-on backend/data summary. Include high ownership. Do not mention visa status."
+  auger_framing:
+    rule: "Auger was a startup. Frame Auger bullets as 0-to-1 builder and owner work: designed, built, shipped, owned."
+    max_improvement_bullets: 1
+    improvement_story_id: "auger_oncall_debugging"
+    note: "At most one Auger bullet may be an improvement story, and only about something he built. Do not lead Auger bullets with Cut, Reduced, Lowered, or Trimmed."
+  infor_framing: "Infor is a large enterprise. Optimization and latency framing is welcome."
+  honesty:
+    locked: "Employers, titles, dates, degrees, years of experience, certifications, invented projects, and core languages stay locked."
+    implied_details: "JD-relevant implementation details implied by real work may be added inside an experience story. Example from SHARED_RULES: Auger ML infrastructure may be expanded with OAuth/OIDC, RBAC/security groups, Azure AD groups, managed identities, and Key Vault access policies. Pick only 3-5 JD-relevant details per role."
+    same_zone: "Adjacent mainstream SDE tech may be added only inside an Experience bullet that tells the problem, what was built, and the result. A skills-line mention alone is not enough. Log additions in /workspace/job-tracker/added_skills_log.csv."
+    stack_or_level_mismatch: "Do not auto-skip a role solely for stack or level mismatch when Sai passes the JD requirements. Tailor the resume to the required stack using verified stories and skills. Never add a required tool from do_not_claim."
+    metrics: "Prefer the approved verified metrics. Figures that appear on base v5 but are not in the approved list are stored as source_resume_estimate. Do not invent a new number. A 2026-12-02 rule allows estimated metrics when the bullet stays semantically true; this bank still does not add numbers that are absent from sources."
+    ai_applying: "Never mention AI-assisted applying, auto-apply, or that an application was done by AI."
+  mentoring: "When a JD asks about mentoring, leadership, or onboarding, include one concise Auger bullet: mentored 6 engineers through the agentic framework, data platforms, and Auger systems with detailed product walkthroughs, so they worked on assigned tasks from day 2."
+  snowflake: "Snowflake and Snowflake RAG are true Auger experience. When a JD asks for Snowflake, RAG, or data warehousing, add the Snowflake RAG Auger story and list Snowflake / Snowflake RAG in skills."
+  leadership_principles: "Auger was run by ex-Amazon leaders. Amazon-style leadership principles fit referral notes and summaries when the company values them. Do not invent Amazon employment."
+  contractor_to_full_time: "Auger subtitle on base v5: Contractor May-Nov 2025; Full-time Dec 2025-Aug 2026. This is the verified contractor-to-full-time conversion. Keep it as the subtitle, not as a new employer."
+
+approved_skills:
+  languages:
+    - "Java"
+    - "Python"
+    - "TypeScript"
+    - "JavaScript"
+    - "SQL"
+    - "PL/SQL"
+    - "Scala"
+  backend_and_apis:
+    - "Spring Boot"
+    - "Java EE"
+    - "Microservices"
+    - "REST APIs"
+    - "OpenAPI/Swagger"
+    - "OAuth"
+    - "OIDC"
+    - "API authentication"
+    - "rate limiting"
+    - "caching"
+    - "retry logic"
+    - "distributed systems"
+  frontend:
+    - "React"
+    - "TypeScript"
+    - "Next.js"
+    - "JavaScript"
+    - "HTML/CSS"
+  data_and_messaging:
+    - "Microsoft Fabric"
+    - "Azure Fabric"
+    - "Delta Lake"
+    - "Spark"
+    - "PySpark"
+    - "PostgreSQL"
+    - "Snowflake"
+    - "Snowflake RAG"
+    - "medallion architecture"
+    - "Kafka"
+    - "Amazon SQS"
+    - "Azure Service Bus"
+    - "Elasticsearch"
+  cloud_and_devops:
+    - "Azure"
+    - "Azure Machine Learning"
+    - "MLflow"
+    - "Azure Key Vault"
+    - "Terraform"
+    - "Azure DevOps"
+    - "CI/CD"
+    - "Docker"
+    - "Datadog"
+    - "private endpoints"
+    - "VNets"
+  ai_and_agents:
+    - "Claude Code"
+    - "Cursor"
+    - "Python supply-chain AI agents"
+    - "prompt caching"
+    - "batched LLM calls"
+    - "token caps"
+    - "LLM and Azure AI APIs"
+    - "multi-agent orchestration"
+    - "human-in-the-loop review"
+    - "Grok Bot"
+  testing:
+    - "TDD"
+    - "automated testing"
+    - "JUnit"
+  notes:
+    - "AWS on resumes is limited to confirmed Amazon SQS work at Infor unless a later verified source adds another AWS service."
+    - "Node.js appears in the modular bullet bank for infrastructure packages and REST API Gateway contracts. It is not on base v5 skills. Use only when tailoring from that verified modular bullet, and do not treat it as a core language."
+    - "C++ is on base v4 skills and is not on base v5. Do not add C++."
+    - "Angular and MCP appear on base v5 but are on the do-not-claim list for this bank. See do_not_claim and open_confirmations."
+
+do_not_claim:
+  items:
+    - "Go"
+    - "Kotlin"
+    - "C#"
+    - "Rust"
+    - "MCP"
+    - "LangChain"
+    - "Angular"
+    - "Dagster"
+  also_never_add_employers:
+    - "Ventois"
+    - "DRDO"
+    - "Wedigma"
+  base_v5_conflicts:
+    angular: "Base v5 still lists Angular in Skills (Backend) and in the Infor bullet: Delivered the Java EE and SQL services behind the Angular and TypeScript OneView UI. This bank follows the do-not-claim list and does not treat Angular as an approved skill. Confirm whether Angular may stay because it is on the locked base."
+    mcp: "Base v5 still lists Model Context Protocol (MCP) in the Multi-Agent Job Search Automation project title and in Skills (Workflow and Agents). Repo docs/RESUME_RULES.md says MCP is allowed when grounded in real work. This bank follows the do-not-claim list. Confirm which rule wins."
+    langchain: "Base v4 and the modular bullet bank mention LangChain. SHARED_RULES (2026-12-07) says no LangChain anywhere. Base v5 does not list LangChain."
+  adjacent_apply_note: "Go, Kotlin, C#, and Ruby may be adjacent stacks for whether to apply. They must not be written on the resume as Sai's experience."
+
+education:
+  - school: "Troy University"
+    location: "Troy, Alabama"
+    degree: "Master of Computer Science, Network and Information Security"
+    dates: "Aug 2022 - May 2024"
+    wording_rule: "Use Network and Information Security, never cybersecurity."
+  - school: "Osmania University"
+    location: "Hyderabad, India"
+    degree: "Bachelor of Engineering - Computer Science"
+    dates: "Aug 2015 - May 2019"
+certification:
+  name: "Deep Learning Generative AI with LLMs"
+  date: "Sep 2024"
+
+locked_dates:
+  auger: "May 2025 - Aug 2026"
+  quadrant: "Oct 2024 - Apr 2025"
+  infor: "Jul 2019 - Aug 2022"
+  rule: "Dates, employers, titles, and degrees must match base v5 and SHARED_RULES. Bullets may change; dates never. Never fold Quadrant into Auger."
+
+roles:
+  - id: auger
+    company: "Auger Inc."
+    title: "Software Development Engineer"
+    dates: "May 2025 - Aug 2026"
+    location: "Bellevue, Washington"
+    subtitle: "Startup. Contractor May-Nov 2025; Full-time Dec 2025-Aug 2026"
+    framing: "0-to-1 builder and owner: designed, built, shipped, owned. At most one improvement story."
+    application_blacklist: true
+    stories:
+      - id: auger_feature_ownership
+        title: "End-to-end feature ownership"
+        tags: ["fullstack", "java", "spring_boot", "react", "typescript", "ownership"]
+        situation: "Auger product features needed one owner from requirements through backend and UI."
+        task: "Own features end to end through production."
+        action: "Took requirements and API design through Java/Spring Boot backend services and a TypeScript/React UI to production."
+        result: "Features reached production under one owner."
+        metrics: []
+        xyz_bullets:
+          - "Owned features end to end, from requirements and API design through Java/Spring Boot backend services and TypeScript/React UI to production"
+        source: "base v4"
+        allowed_jd_expansions: ["REST API design", "React", "TypeScript"]
+        needs_confirmation: []
+      - id: auger_rest_apis
+        title: "Production REST APIs with auth, rate limiting, caching, and retries"
+        tags: ["backend", "java", "spring_boot", "rest", "oauth", "oidc"]
+        situation: "Internal users needed production REST APIs they could onboard to without manual support."
+        task: "Build the production REST APIs and their authentication and resilience behavior."
+        action: "Built the production REST APIs in Java and Spring Boot with authentication, rate limiting, caching, and retry logic. Base v5 names OAuth/OIDC on this API work."
+        result: "Internal users could onboard without manual support. Base v5 says 10+ internal teams onboarded on their own."
+        metrics:
+          - value: "10+ internal teams onboarded on their own"
+            status: "source_resume_estimate"
+          - value: "support tickets fell ~50%"
+            status: "source_resume_estimate"
+          - value: "p95 latency dropped 25%"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Designed authentication, rate limiting, caching, and retry logic for production REST APIs so internal users could onboard without manual support"
+          - "Built the production REST APIs in Java and Spring Boot with OAuth/OIDC auth, rate limiting, caching and retry logic, so 10+ internal teams onboarded on their own, support tickets fell ~50% and p95 latency dropped 25%"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: ["OAuth/OIDC", "OpenAPI contracts"]
+        needs_confirmation:
+          - "The 10+ teams, ~50% ticket, and 25% p95 figures are on base v5 but are not in the approved-metrics list."
+      - id: auger_service_auth
+        title: "Service-to-service OAuth/OIDC and OpenAPI contracts"
+        tags: ["backend", "oauth", "oidc", "openapi", "security"]
+        situation: "Services at Auger needed authenticated service-to-service communication and shared contracts."
+        task: "Secure service-to-service calls and share versioned API contracts."
+        action: "Secured service-to-service communication with OAuth/OIDC over private networking and shared versioned OpenAPI contracts across teams."
+        result: "Teams shared versioned OpenAPI contracts."
+        metrics: []
+        xyz_bullets:
+          - "Secured service-to-service communication with OAuth/OIDC over private networking and shared versioned OpenAPI contracts across teams"
+        source: "base v4"
+        allowed_jd_expansions: ["RBAC/security groups", "Azure AD groups", "managed identities", "Key Vault access policies"]
+        needs_confirmation: []
+      - id: auger_medallion_fabric
+        title: "Medallion pipelines on Microsoft Fabric"
+        tags: ["data_platform", "microsoft_fabric", "azure_fabric", "pyspark", "sql", "medallion"]
+        situation: "Auger needed source data brought into Microsoft Fabric and turned into curated datasets."
+        task: "Build and own the ingestion pipelines and connectors."
+        action: "Built 6 medallion-architecture pipelines and ingestion connectors on Microsoft Fabric with Python, PySpark, SQL, and Spark."
+        result: "Produced about 24 curated datasets across L1-L5, processing about 900 million records per week."
+        metrics:
+          - value: "6 medallion-architecture pipelines"
+            status: "approved_verified"
+          - value: "~900 million records per week"
+            status: "approved_verified"
+          - value: "~24 curated datasets (L1-L5)"
+            status: "approved_verified"
+        xyz_bullets:
+          - "Produced about 24 curated datasets across L1-L5, processing about 900 million records per week, by building 6 medallion-architecture pipelines and ingestion connectors on Microsoft Fabric with Python, PySpark, SQL, and Spark"
+          - "Built data pipelines and ingestion connectors that brought source data into a Microsoft Fabric data platform, owning acquisition end to end"
+        source: "metrics default 2026-11-12 and approved metrics; base v4 ingestion wording"
+        allowed_jd_expansions: ["Delta Lake", "Azure Fabric"]
+        needs_confirmation: []
+      - id: auger_fabric_daily_pipelines
+        title: "Fabric pipelines landing daily source data"
+        tags: ["data_platform", "python", "pyspark", "sql", "delta_lake", "microsoft_fabric"]
+        situation: "Downstream teams needed same-day data from multiple source systems."
+        task: "Build the pipelines and connectors that land source data in Delta Lake on Microsoft Fabric."
+        action: "Built the Python, PySpark, and SQL pipelines and connectors into Delta Lake tables on Microsoft Fabric."
+        result: "Downstream teams worked from same-day data."
+        metrics:
+          - value: "10M+ rows/day from 8+ source systems"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Built the Python, PySpark and SQL pipelines and connectors that land 10M+ rows/day from 8+ source systems into Delta Lake tables on Microsoft Fabric, so downstream teams worked from same-day data"
+        source: "base v5"
+        allowed_jd_expansions: ["Delta Lake"]
+        needs_confirmation:
+          - "10M+ rows/day and 8+ source systems are on base v5 and are not in the approved-metrics list. Do not replace the approved ~900M records/week figure with this one."
+      - id: auger_data_quality
+        title: "Spark and Scala data-quality checks"
+        tags: ["data_quality", "spark", "scala", "react", "datadog"]
+        situation: "Large tables needed on-demand data-quality checks that people could see."
+        task: "Run data-quality checks and surface the results."
+        action: "Wrote Spark and Scala data-quality checks, surfaced results in a React UI, and wired Datadog metrics, traces, and alerts. Also migrated data-quality rules between databases using feature flags and safe retries."
+        result: "Base v5 says bad data showed up in under 1 hour instead of days."
+        metrics:
+          - value: "100M+ row tables"
+            status: "source_resume_estimate"
+          - value: "bad data showed up in under 1 hour instead of days"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Ran on-demand data-quality checks with Spark and Scala on large tables, surfaced results in React, and migrated data-quality rules between databases using feature flags and safe retries"
+          - "Wrote Spark and Scala data-quality checks on 100M+ row tables, surfaced results in a React UI, and wired Datadog metrics, traces and alerts to them, so bad data showed up in under 1 hour instead of days"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: ["PostgreSQL", "feature flags"]
+        needs_confirmation: []
+      - id: auger_azure_ml
+        title: "Azure Machine Learning and MLflow on Fabric"
+        tags: ["azure_ml", "mlflow", "microsoft_fabric", "ml_infrastructure"]
+        situation: "Data scientists needed Azure Machine Learning workspaces and a model registry on Fabric."
+        task: "Set up Azure Machine Learning on the Fabric platform."
+        action: "Set up Azure Machine Learning workspaces, compute, and an MLflow model registry on Fabric. Base v5 places this behind private endpoints."
+        result: "Data scientists could version and run models. Base v5 says 5+ data scientists tracked 20+ model versions from one place."
+        metrics:
+          - value: "5+ data scientists"
+            status: "source_resume_estimate"
+          - value: "20+ model versions"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Integrated Azure Machine Learning into the Fabric platform, setting up workspaces, compute, and an MLflow registry so data scientists could version and run models"
+          - "Set up Azure Machine Learning workspaces, compute and an MLflow model registry on Fabric behind private endpoints, so 5+ data scientists tracked 20+ model versions and ran them from one place"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: ["OAuth/OIDC", "RBAC/security groups", "Azure AD groups", "managed identities", "Key Vault access policies", "private endpoints"]
+        needs_confirmation:
+          - "SHARED_RULES has an older NDA line: no ML platform framing, no internal project names, record counts or metrics. Later approved metrics and base v5 use record counts and Azure Machine Learning wording. Confirm the NDA line is superseded before adding internal project names."
+      - id: auger_terraform
+        title: "Azure infrastructure with Terraform and Azure DevOps"
+        tags: ["terraform", "azure", "azure_devops", "iac", "platform"]
+        situation: "Auger environments needed provisioned Azure infrastructure and a simpler publishing path."
+        task: "Provision Azure infrastructure and consolidate publishing pipelines."
+        action: "Provisioned Azure resources with Terraform, including VNets, private endpoints, and Key Vault, and consolidated publishing into Azure DevOps pipelines."
+        result: "Base v4 says publishing was consolidated into one Azure DevOps pipeline. Base v5 says environments stood up in hours instead of days."
+        metrics:
+          - value: "20+ Azure resources"
+            status: "source_resume_estimate"
+          - value: "3 Azure DevOps pipelines merged into one"
+            status: "source_resume_estimate"
+          - value: "deploys dropped from ~1 hour to ~15 minutes"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Provisioned Azure infrastructure with Terraform (VNets, private endpoints, Key Vault, Storage, container registries) and consolidated publishing into one Azure DevOps pipeline"
+          - "Provisioned 20+ Azure resources with Terraform (VNets, private endpoints, Key Vault) and merged 3 Azure DevOps pipelines into one, so environments stood up in hours instead of days and deploys dropped from ~1 hour to ~15 minutes"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: ["private endpoints", "Key Vault"]
+        needs_confirmation:
+          - "The deploy-time drop is an improvement result. If this bullet is used, it counts toward the one allowed Auger improvement story unless the on-call bullet is omitted."
+      - id: auger_ai_agents
+        title: "Supply-chain AI agents in Python"
+        tags: ["ai_agents", "python", "llm", "claude_code", "cursor"]
+        situation: "Auger shipped supply-chain AI agents in Python."
+        task: "Build and ship the supply-chain AI agents."
+        action: "Shipped supply-chain AI agents in Python with prompt caching, batched LLM calls, and token caps, using Claude Code and Cursor with line-by-line review."
+        result: "Base v5 says features shipped ~30% faster, with automated tests at ~80% coverage."
+        metrics:
+          - value: "~80% coverage"
+            status: "source_resume_estimate"
+          - value: "features shipped ~30% faster"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Shipped supply-chain AI agents in Python with prompt caching, batched LLM calls and token caps, using Claude Code and Cursor with line-by-line review and automated tests at ~80% coverage, so features shipped ~30% faster"
+        source: "base v5"
+        allowed_jd_expansions: ["Snowflake RAG when the JD asks for Snowflake or RAG"]
+        needs_confirmation:
+          - "Do not add LangChain to this story."
+      - id: auger_snowflake_rag
+        title: "Snowflake RAG at Auger"
+        tags: ["snowflake", "snowflake_rag", "rag", "data_warehousing", "llm"]
+        situation: "Teams needed LLM answers grounded in internal supply-chain data."
+        task: "Build retrieval workflows over that internal data."
+        action: "Built Snowflake RAG retrieval workflows over internal supply-chain data at Auger, grounding LLM responses in curated SQL and document context."
+        result: "Teams queried operational records with fewer hallucinations."
+        metrics: []
+        xyz_bullets:
+          - "Built Snowflake RAG retrieval workflows over internal supply-chain data at Auger, grounding LLM responses in curated SQL and document context so teams queried operational records with fewer hallucinations"
+        source: "Concentrix Applied AI v5 2026-12-22; Sai confirmed Snowflake and Snowflake RAG at Auger on 2026-12-22"
+        allowed_jd_expansions: ["Snowflake", "Snowflake RAG"]
+        needs_confirmation: []
+      - id: auger_mentoring
+        title: "Mentored 6 engineers"
+        tags: ["mentoring", "leadership", "onboarding", "agentic_framework"]
+        situation: "Engineers joining Auger needed to learn the agentic framework, data platforms, and Auger systems."
+        task: "Ramp those engineers so they could work on assigned tasks."
+        action: "Mentored 6 engineers through detailed walkthroughs of the agentic framework, data platforms, and Auger systems."
+        result: "They were working on assigned tasks by day 2."
+        metrics:
+          - value: "mentored 6 engineers"
+            status: "approved_verified"
+          - value: "working on assigned tasks by day 2"
+            status: "approved_verified"
+        xyz_bullets:
+          - "Mentored 6 engineers through detailed walkthroughs of the agentic framework, data platforms and Auger systems, so they were working on assigned tasks by day 2"
+        source: "base v5; Sai confirmed 2026-12-07"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+      - id: auger_oncall_debugging
+        title: "On-call debugging with Cursor and Claude Code agents"
+        tags: ["on_call", "cursor", "claude_code", "improvement"]
+        situation: "On-call incident debugging at Auger took longer than the team wanted."
+        task: "Improve debugging for on-call incidents on work he built."
+        action: "Committed custom Cursor and Claude Code agents with build-and-debug context, later adopted by the team, and added automated testing and Datadog monitoring."
+        result: "On-call incident debugging time was reduced 60%."
+        metrics:
+          - value: "60% faster on-call debugging"
+            status: "approved_verified"
+        xyz_bullets:
+          - "Reduced on-call incident debugging time 60% by committing custom Cursor and Claude Code agents with build-and-debug context, later adopted by the team; added automated testing and Datadog monitoring, covered on-call, and mentored junior engineers"
+        source: "metrics default 2026-11-12"
+        framing: "improvement"
+        allowed_jd_expansions: []
+        needs_confirmation:
+          - "This is the one Auger improvement story. The metrics-default wording also says LangChain was used; that word is omitted here because LangChain is do-not-claim. The metrics-default file itself says Cursor and Claude Code, not LangChain."
+      - id: auger_two_pocs
+        title: "Two proofs of concept"
+        tags: ["poc", "azure_ai", "llm", "java"]
+        situation: "Stakeholders needed working prototypes that combined Azure AI/ML services, LLM agents, and Java microservices."
+        task: "Help deliver proofs of concept stakeholders could evaluate."
+        action: "Helped deliver 2 proofs of concept combining Azure AI/ML services, LLM agents, and Java microservices into working end-to-end prototypes."
+        result: "Stakeholders could evaluate the prototypes."
+        metrics:
+          - value: "2 POCs"
+            status: "approved_verified"
+        xyz_bullets:
+          - "Helped deliver 2 proofs of concept combining Azure AI/ML services, LLM agents and Java microservices into working end-to-end prototypes stakeholders could evaluate"
+        source: "approved metric 2 POCs; wording from /workspace/job-tracker/resumes/modular/bullet_bank.yaml au-poc"
+        allowed_jd_expansions: []
+        needs_confirmation:
+          - "Base v5 does not include the 2 POCs bullet. Quadrant's 4 AI proofs of concept are a separate role and must not be merged into this Auger metric."
+
+  - id: quadrant
+    company: "Quadrant"
+    title: "Software Engineer"
+    dates: "Oct 2024 - Apr 2025"
+    location: ""
+    framing: "Separate entry from Auger. Azure AI proofs of concept and requirements discovery."
+    stories:
+      - id: quadrant_ai_pocs
+        title: "Azure AI proofs of concept"
+        tags: ["ai", "python", "azure", "llm", "poc"]
+        situation: "Internal teams had open-ended AI ideas that needed working demos."
+        task: "Build AI proofs of concept on Microsoft Azure."
+        action: "Built AI proofs of concept in Python on Microsoft Azure, wiring LLM and Azure AI service APIs into working demos."
+        result: "Internal teams could evaluate the demos. Base v5 says 2 of 4 advanced to further evaluation."
+        metrics:
+          - value: "4 AI proofs of concept"
+            status: "source_resume_estimate"
+          - value: "~2 weeks each"
+            status: "source_resume_estimate"
+          - value: "2 of the 4 advanced to further evaluation"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Built AI proofs of concept on Microsoft Azure in Python with LLMs and Azure AI services, turning open-ended ideas into working demos internal teams could evaluate"
+          - "Built 4 AI proofs of concept in ~2 weeks each in Python on Microsoft Azure, wiring LLM and Azure AI service APIs into working demos, and 2 of the 4 advanced to further evaluation"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: ["Azure AI Foundry, which appears on the modular Quadrant bullet"]
+        needs_confirmation:
+          - "Do not describe the client as Microsoft unless Sai confirms that wording. Older LinkedIn text said AI POC projects for a Microsoft client; base v5 says internal teams."
+      - id: quadrant_requirements
+        title: "Requirements discovery"
+        tags: ["requirements", "discovery", "stakeholders"]
+        situation: "Each proof of concept had to match real constraints and architecture."
+        task: "Gather requirements before each build."
+        action: "Ran requirements discovery with internal teams."
+        result: "Demos fit their constraints. Base v5 says 3+ internal teams."
+        metrics:
+          - value: "3+ internal teams"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Led requirements discovery with internal teams so each proof of concept matched real constraints and architecture"
+          - "Ran requirements discovery with 3+ internal teams before each build, so all 4 demos fit their constraints"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+      - id: quadrant_scoring
+        title: "Scoring demo LLM output"
+        tags: ["evaluation", "llm"]
+        situation: "Demos needed a way to judge LLM output against the requesting team's samples."
+        task: "Score each demo's LLM output."
+        action: "Scored each demo's LLM output on the requesting team's sample inputs."
+        result: "Base v5 says the 2 that advanced won on results."
+        metrics: []
+        xyz_bullets:
+          - "Scored each demo's LLM output on the requesting team's sample inputs, so the 2 that advanced won on results"
+        source: "base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+
+  - id: infor
+    company: "Infor"
+    title: "Software Engineer, Associate"
+    dates: "Jul 2019 - Aug 2022"
+    location: "India"
+    framing: "Optimization and latency framing is welcome."
+    stories:
+      - id: infor_erp_integrations
+        title: "Infor ION integration microservices"
+        tags: ["java_ee", "microservices", "erp", "pl_sql", "xml"]
+        situation: "ERP systems needed to exchange data without manual file transfers."
+        task: "Build the integration services."
+        action: "Built Infor ION integration flows as Java EE microservices with XML and PL/SQL."
+        result: "On-premises and cloud ERP systems exchanged data. Base v5 says this replaced manual file transfers."
+        metrics:
+          - value: "10+ Infor ION integration flows"
+            status: "source_resume_estimate"
+          - value: "8+ on-premises and cloud ERP systems"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Built Infor ION integration microservices in Java EE (XML, PL/SQL) that moved ERP data reliably between on-premises and cloud systems"
+          - "Built 10+ Infor ION integration flows as Java EE microservices with XML and PL/SQL, so 8+ on-premises and cloud ERP systems exchanged data automatically instead of through manual file transfers"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: ["Oracle databases, confirmed at Infor on 2026-12-08 in the earlier experience bank"]
+        needs_confirmation: []
+      - id: infor_messaging
+        title: "High-throughput ERP messaging"
+        tags: ["kafka", "amazon_sqs", "azure_service_bus", "messaging", "optimization"]
+        situation: "ERP messaging had to move between on-premises and cloud systems at high throughput."
+        task: "Keep high-throughput ERP messaging reliable."
+        action: "Wired Amazon SQS, Azure Service Bus, and Kafka with batched asynchronous messaging."
+        result: "Sustained 30K ERP messages/sec."
+        metrics:
+          - value: "30K ERP messages/sec"
+            status: "approved_verified"
+          - value: "99.9%+ delivery success"
+            status: "source_resume_estimate"
+          - value: "failed messages cut ~40%"
+            status: "source_resume_estimate"
+        xyz_bullets:
+          - "Sustained 30K ERP messages/sec across on-premises and cloud by wiring Amazon SQS, Azure Service Bus and Kafka with batched asynchronous messaging"
+          - "Reached 99.9%+ delivery success and cut failed messages ~40% at 30K ERP messages/sec, by batching asynchronous publishers over Kafka, Amazon SQS and Azure Service Bus"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+      - id: infor_search_latency
+        title: "OneView data-retrieval latency"
+        tags: ["elasticsearch", "java_ee", "latency", "optimization"]
+        situation: "OneView data retrieval was slowed by requests through the Java EE services and Elasticsearch queries."
+        task: "Reduce data-retrieval latency."
+        action: "Traced slow requests through the Java EE services and tightened the Elasticsearch queries behind them."
+        result: "Cut OneView data-retrieval latency by 15%."
+        metrics:
+          - value: "15% latency improvement"
+            status: "approved_verified"
+        xyz_bullets:
+          - "Cut Infor ION OneView data-retrieval latency by 15% by tracing slow requests through the Java EE services and tightening the Elasticsearch queries behind them"
+        source: "base v4 and base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+      - id: infor_tdd
+        title: "TDD test coverage"
+        tags: ["tdd", "junit", "testing"]
+        situation: "ERP integration releases needed stable tests."
+        task: "Keep integration releases stable with tests written ahead of each change."
+        action: "Wrote JUnit unit and integration tests ahead of each change."
+        result: "Held ~99.8% (99.798%) test coverage via TDD."
+        metrics:
+          - value: "~99.8% (99.798%) test coverage via TDD"
+            status: "approved_verified"
+        xyz_bullets:
+          - "Kept ERP integration releases stable with JUnit unit and integration tests written ahead of each change, holding ~99.8% coverage"
+        source: "approved metrics; wording recorded from SaiKaram_SWE_V6.tex in the earlier experience bank. Do not copy V6 dates."
+        allowed_jd_expansions: []
+        needs_confirmation:
+          - "This coverage bullet is not on base v5. Base v5 does not state 99.8% coverage."
+      - id: infor_fullstack
+        title: "Services behind the OneView UI"
+        tags: ["fullstack", "java_ee", "sql", "typescript"]
+        situation: "The OneView UI depended on Java EE and SQL services."
+        task: "Deliver the backend services behind that UI."
+        action: "Delivered the Java EE and SQL services behind the OneView UI, working across SQL, search, and the front end."
+        result: "Base v5 says one engineer could ship a screen from query to front end."
+        metrics: []
+        xyz_bullets:
+          - "Delivered backend services powering the OneView UI, working across SQL, search and the front end"
+          - "Delivered the Java EE and SQL services behind the TypeScript OneView UI, so one engineer could ship a screen from query to front end"
+        source: "base v4 and base v5. Angular is omitted from the rewritten bullet because it is on the do-not-claim list."
+        allowed_jd_expansions: ["TypeScript"]
+        needs_confirmation:
+          - "Source bullets say Angular and TypeScript OneView UI. Confirm whether naming Angular as the existing UI is allowed, or whether it must stay omitted."
+
+projects:
+  - id: project_multi_agent_job_search
+    name: "Multi-Agent Job Search Automation"
+    technologies_on_base_v5: ["Grok Bot", "Tsenta", "Python", "ATS APIs", "CSV/JSONL", "Notion", "Gmail"]
+    technologies_note: "Base v5 also lists MCP in the project title. MCP is on do_not_claim for this bank until Sai confirms."
+    stories:
+      - id: project_agent_orchestration
+        title: "Role-specific agents on Grok Bot"
+        tags: ["multi_agent", "grok_bot", "orchestration"]
+        situation: "The job search needed separate agents for coordination, polling, sponsors, careers mapping, applying, alerts, and email."
+        task: "Orchestrate those agents from one rules source."
+        action: "Orchestrated 8 role-specific agents on Grok Bot: JobOps coordinator, EarlySignal poller, SponsorList, CareersMapper, 2 apply lanes, alert subscriber, and email watcher."
+        result: "Work moved through event-driven handoffs, with one rules file as source of truth. Base v5 also mentions cron routines."
+        metrics:
+          - value: "8 role-specific agents"
+            status: "source_resume"
+        xyz_bullets:
+          - "Orchestrate 8 role-specific agents on Grok Bot (JobOps coordinator, EarlySignal poller, SponsorList, CareersMapper, 2 apply lanes, alert subscriber, email watcher) via event-driven handoffs, cron routines and one rules file as source of truth"
+        source: "base v5"
+        allowed_jd_expansions: []
+        needs_confirmation:
+          - "Sai later required the system to be event-driven and to drop scheduled pollers. Base v5 still says cron routines. Prefer event-driven wording for current-system bullets, and do not invent a replacement metric."
+      - id: project_earlysignal_sponsors
+        title: "Board polling and sponsor tiers"
+        tags: ["python", "ats", "sponsors"]
+        situation: "New postings and sponsor data had to be collected across many ATS boards."
+        task: "Build the poller and sponsor tiers."
+        action: "Built the Python EarlySignal poller over ATS boards and H-1B sponsor tiers from USCIS and DOL data."
+        result: "Postings were deduped by fingerprint, and careers pages were mapped to ATS."
+        metrics:
+          - value: "1,800+ ATS boards"
+            status: "source_resume"
+          - value: "30K+ postings in 3 weeks"
+            status: "source_resume"
+          - value: "119K employers"
+            status: "source_resume"
+          - value: "25.7K careers pages mapped to ATS"
+            status: "source_resume"
+        xyz_bullets:
+          - "Built the Python EarlySignal poller over 1,800+ ATS boards (30K+ postings in 3 weeks, deduped by fingerprint) and H-1B sponsor tiers from USCIS and DOL data (119K employers, 25.7K careers pages mapped to ATS)"
+        source: "base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+      - id: project_apply_lanes
+        title: "Two apply lanes and dedupe"
+        tags: ["apply_lanes", "dedupe", "ats"]
+        situation: "Applications had to be split by ATS without duplicate sends."
+        task: "Split work across two apply lanes behind a lock and dedupe."
+        action: "Split work by ATS across two apply lanes, with Greenhouse, Lever, and Ashby to ApplyEngine and Workday, iCIMS, and Oracle to Tsenta, behind a claims file lock and 60-day dedupe."
+        result: "Applications were logged from one state."
+        metrics:
+          - value: "2,600+ applications logged"
+            status: "source_resume"
+        xyz_bullets:
+          - "Split work by ATS across two apply lanes (Greenhouse, Lever, Ashby to ApplyEngine; Workday, iCIMS, Oracle to Tsenta) behind a claims.jsonl file lock and 60-day dedupe, so 2,600+ applications were logged from one state"
+        source: "base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+      - id: project_event_driven_supabase
+        title: "Event-driven Supabase routing, priority queues, and lead UUID tracing"
+        tags: ["supabase", "event_driven", "webhooks", "priority_queues", "latency", "lead_uuid"]
+        situation: "New job rows and lane handoffs needed to wake the right worker without scheduled polling, and each lead needed a stable trace id."
+        task: "Make intake, lane routing, and latency tracing event-driven and traceable."
+        action: "Built event-driven Supabase triggers and pg_net webhooks, priority queues for TsentaBot and ApplyEngine, and lead UUID latency tracing."
+        result: "A new unowned job can wake routing, and a queued lane item can wake the correct lane. Trace views record stage timestamps."
+        metrics: []
+        xyz_bullets:
+          - "Built event-driven Supabase triggers and pg_net webhooks, priority queues for the apply lanes, and lead UUID latency tracing so each lead can be followed from intake to application"
+        source: "Verified system work recorded in this job-search setup on 2026-12-24 and 2026-12-25, including public.jobs lead_uuid, lane_priority_queue, and v_lead_trace. No new latency number is claimed here."
+        allowed_jd_expansions: ["PostgreSQL", "webhooks", "queues"]
+        needs_confirmation:
+          - "No approved numeric latency result is attached to the Supabase trigger, priority-queue, and lead UUID work. Do not reuse the older ~16 min median unless the bullet is about the earlier latency.py measurement."
+      - id: project_latency_measurement
+        title: "Posted-to-applied latency measurement"
+        tags: ["latency", "observability"]
+        situation: "Fresh postings needed a measured path from posting to detection to application."
+        task: "Track that latency."
+        action: "Tracked posted-to-detected-to-applied latency with latency.py and a 10-minute handoff SLA."
+        result: "Fresh postings reached a ~16 min median detect-to-apply, with 71% under an hour."
+        metrics:
+          - value: "~16 min median detect-to-apply"
+            status: "source_resume"
+          - value: "71% under an hour"
+            status: "source_resume"
+        xyz_bullets:
+          - "Tracked posted-to-detected-to-applied latency with latency.py and a 10-minute handoff SLA, so fresh postings reached a ~16 min median detect-to-apply, with 71% under an hour"
+        source: "base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+      - id: project_review_gate
+        title: "Human-in-the-loop review gate"
+        tags: ["review", "resume_quality"]
+        situation: "LLM-tailored resumes showed invented details."
+        task: "Stop invented details before submit."
+        action: "Added a human-in-the-loop review gate, plus 429 backoff and freshness buckets."
+        result: "Invented details were blocked, and evergreen postings stopped skewing latency stats."
+        metrics:
+          - value: "14 blocked"
+            status: "source_resume"
+        xyz_bullets:
+          - "Added a human-in-the-loop review gate after LLM-tailored resumes showed invented details (14 blocked), plus 429 backoff and freshness buckets so evergreen postings stopped skewing latency stats"
+        source: "base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+      - id: project_tsenta_integration
+        title: "Tsenta apply platform integration"
+        tags: ["tsenta", "integrations"]
+        situation: "Custom-resume applies, approval gates, held cases, and reapplies needed an integration."
+        task: "Integrate the Tsenta auto-apply platform and related connectors."
+        action: "Integrated Tsenta for custom-resume applies, approval gates, held/refunded cases, and reapplies, plus connectors for Gmail, Notion, Google Calendar, and Todoist."
+        result: "Those apply and connector flows were available to the system."
+        metrics: []
+        xyz_bullets:
+          - "Integrated the Tsenta auto-apply platform for custom-resume applies, approval gates, held/refunded cases and reapplies, plus connectors for Gmail, Notion, Google Calendar and Todoist"
+        source: "base v5, with MCP omitted because MCP is on the do-not-claim list"
+        allowed_jd_expansions: []
+        needs_confirmation:
+          - "Base v5 names this integration as the Model Context Protocol (MCP) server and MCP connectors. Confirm whether MCP may be named."
+  - id: project_portfolio
+    name: "Personal Portfolio"
+    technologies: ["Next.js", "React", "TypeScript", "PostgreSQL", "Vercel"]
+    stories:
+      - id: project_portfolio_site
+        title: "Next.js portfolio"
+        tags: ["fullstack", "nextjs", "react", "postgresql"]
+        situation: "Inquiries needed to be saved and answered."
+        task: "Build a portfolio site that stores inquiries."
+        action: "Built a Next.js portfolio on Vercel with PostgreSQL and email chains."
+        result: "Every inquiry is saved and answered."
+        metrics: []
+        xyz_bullets:
+          - "Built a Next.js portfolio on Vercel with PostgreSQL and email chains, so every inquiry is saved and answered"
+        source: "base v5"
+        allowed_jd_expansions: []
+        needs_confirmation: []
+  - id: project_acr24_replication
+    name: "Unified Replication Model Using Tree"
+    technologies: ["Distributed Databases"]
+    publication: "Published in ACR'24"
+    publication_url: "https://link.springer.com/book/10.1007/978-3-031-56950-0"
+    stories:
+      - id: project_acr24
+        title: "Tree-based replication model"
+        tags: ["distributed_databases", "publication"]
+        situation: "Distributed databases needed a replication model for consistency and fault tolerance across replicas."
+        task: "Formulate a unified replication model."
+        action: "Formulated a unified, tree-based replication model for distributed databases."
+        result: "The work was published in ACR'24. The bullet says the model was to improve data consistency and fault tolerance across replicas."
+        metrics: []
+        xyz_bullets:
+          - "Formulated a unified, tree-based replication model for distributed databases to improve data consistency and fault tolerance across replicas"
+        source: "base v4 projects. Not present on base v5. Repo docs/RESUME_RULES.md prefers the Springer ACR'24 publication over the personal portfolio when space is tight."
+        allowed_jd_expansions: []
+        needs_confirmation:
+          - "Confirm whether the ACR'24 project should appear on future v5 resumes. Base v5 replaced projects with the multi-agent system and the portfolio."
+
+open_confirmations:
+  - "Quadrant dates: base v5, SHARED_RULES, Tsenta lockedDates, and repo docs/RESUME_RULES.md all lock Quadrant as Software Engineer, Oct 2024 - Apr 2025, separate from Auger. Older LinkedIn text listed Oct 2024 - Dec 2025 with AI POCs for a Microsoft client. A 2026-11-29 memory note says HR emails show Quadrant 2024-10-02 to 2025-12-31. Modular bullet bank also has dates_contract Oct 2024 - Jan 2025 marked CONFIRM. Use the locked Oct 2024 - Apr 2025 dates until Sai changes them."
+  - "Angular is on the do-not-claim list, but base v5 still lists Angular in Skills and in the Infor OneView bullet."
+  - "MCP is on the do-not-claim list, but base v5 still lists MCP on the multi-agent project and skills. Repo docs/RESUME_RULES.md says MCP is allowed when grounded in real work."
+  - "LangChain is do-not-claim and SHARED_RULES says no LangChain anywhere. It remains on base v4 and in the modular bullet bank."
+  - "Approved metrics are Auger: 6 medallion pipelines, ~900M records/week, ~24 curated datasets (L1-L5), 2 POCs, 60% faster on-call debugging, mentored 6 engineers. Infor: ~99.8% (99.798%) TDD coverage, 30K ERP messages/sec, 15% latency. Base v5 adds other figures labeled source_resume_estimate in this file."
+  - "The Dec 25 Tsenta profile adds figures that are not on base v5, including p95 under 200 ms, 12+ services, 200+ rules, and escaped defects ~40%. Those were not copied into this bank."
+  - "An older SHARED_RULES NDA line says no ML platform framing, no internal project names, record counts or metrics. Later rules and base v5 include Azure Machine Learning and record counts. Confirm the NDA line is superseded."
+  - "ACR'24 is on base v4 and preferred by repo resume rules when space is tight, but it is absent from base v5."
+  - "A separate file, /workspace/h1b_system/resume_experience_bank.yaml, was written earlier on 2026-12-25 and is referenced by shared_config resume_bank. It includes a phone number and lists LangChain, MCP, and Angular as verified skills. This resume_context.yaml is the STAR bank requested for future tailoring and omits the phone number."
