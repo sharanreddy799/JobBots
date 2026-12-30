@@ -418,7 +418,7 @@ export function DashboardApp() {
                     >
                       <span className="row-company">{item.title}</span>
                       <span className="row-role">{item.summary}</span>
-                      <span className="row-meta tabular">{item.created_pt}</span>
+                      <span className="row-meta tabular">{item.due || item.created_pt}</span>
                     </button>
                   ))}
                   {!data.attention_items.length ? (

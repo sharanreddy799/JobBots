@@ -15,8 +15,8 @@ import {
 import { fetchAll, fetchLimited, supabaseApiKey, supabasePatch } from "./supabase";
 
 const NEED_COLUMNS =
-  "id,kind,company,summary,question,status,needs_sai,source,resume_state,requires_human_words,job_ids,job_fingerprints,updated_at";
-const JOB_COLUMNS = "fingerprint,job_id,status,notes,apply_url";
+  "id,kind,company,summary,question,status,needs_sai,source,resume_state,requires_human_words,job_ids,job_fingerprints,plain_ask,updated_at";
+const JOB_COLUMNS = "fingerprint,job_id,company,title,status,notes,apply_url";
 const CLOSED_LIMIT = 40;
 
 const fixtureClosed = new Map<string, NeedRow>();
@@ -28,12 +28,14 @@ function fixtureRows(): { rows: NeedRow[]; jobs: NeedJob[] } {
     rows: attention.map((item) => {
       const closed = fixtureClosed.get(item.id);
       if (closed) return closed;
-      if (fixtureReopened.has(item.id)) return { ...item, status: "open", needs_sai: true, job_ids: [], job_fingerprints: [] };
-      return { ...item, job_ids: [], job_fingerprints: [] };
+      if (fixtureReopened.has(item.id)) return { ...item, status: "open", needs_sai: true };
+      return item;
     }),
     jobs: jobs.map((job) => ({
       fingerprint: job.fingerprint,
-      job_id: null,
+      job_id: job.job_id ?? null,
+      company: job.company,
+      title: job.title,
       status: job.status,
       notes: job.notes,
       apply_url: job.apply_url,
@@ -45,10 +47,35 @@ export function needsUseFixture(): boolean {
   return !supabaseApiKey() && process.env.NODE_ENV !== "production";
 }
 
+async function loadLinkedJobs(rows: NeedRow[], key: string): Promise<NeedJob[]> {
+  const fingerprints = [...new Set(rows.flatMap((row) => row.job_fingerprints || []).filter(Boolean))];
+  const jobIds = [...new Set(rows.flatMap((row) => row.job_ids || []).filter(Boolean))];
+  const jobs: NeedJob[] = [];
+  if (fingerprints.length) {
+    jobs.push(
+      ...(await fetchAll<NeedJob>(
+        `/jobs?select=${JOB_COLUMNS}&fingerprint=in.(${fingerprints.map((fp) => encodeURIComponent(fp)).join(",")})`,
+        key,
+      )),
+    );
+  }
+  if (jobIds.length) {
+    jobs.push(
+      ...(await fetchAll<NeedJob>(
+        `/jobs?select=${JOB_COLUMNS}&job_id=in.(${jobIds.map((id) => encodeURIComponent(id)).join(",")})`,
+        key,
+      )),
+    );
+  }
+  const byFingerprint = new Map<string, NeedJob>();
+  for (const job of jobs) byFingerprint.set(job.fingerprint, job);
+  return [...byFingerprint.values()];
+}
+
 async function loadLive(): Promise<{ rows: NeedRow[]; jobs: NeedJob[]; closedRows: NeedRow[] }> {
   const key = supabaseApiKey();
   if (!key) throw new Error("SUPABASE_API_KEY not set");
-  const [rows, closedRows, jobs] = await Promise.all([
+  const [rows, closedRows] = await Promise.all([
     fetchAll<NeedRow>(
       `/attention_items?select=${NEED_COLUMNS}&needs_sai=eq.true&status=eq.open&order=updated_at.desc`,
       key,
@@ -58,8 +85,8 @@ async function loadLive(): Promise<{ rows: NeedRow[]; jobs: NeedJob[]; closedRow
       key,
       CLOSED_LIMIT,
     ),
-    fetchAll<NeedJob>(`/jobs?select=${JOB_COLUMNS}&status=eq.held&order=updated_at.desc`, key),
   ]);
+  const jobs = await loadLinkedJobs([...rows, ...closedRows], key);
   return { rows, closedRows, jobs };
 }
 
@@ -79,20 +106,23 @@ export async function actOnNeed(id: string, action: NeedAction, answer: string):
   }
 
   const { items } = await listNeeds();
-  const item = items.find((row) => row.id === id);
+  const item = items.find((row) => row.id === id || row.ids.includes(id));
   if (!item) throw new Error("That need is no longer open.");
+  const ids = item.ids.length ? item.ids : [item.id];
 
   if (needsUseFixture()) {
     if (action === "answer") answerPatch(answer);
     const { rows } = fixtureRows();
-    const row = rows.find((entry) => entry.id === id);
-    if (!row) throw new Error("That need is no longer open.");
-    fixtureReopened.delete(id);
-    fixtureClosed.set(id, {
-      ...row,
-      needs_sai: false,
-      status: action === "done" ? "resolved" : action === "skip" ? "dismissed" : "open",
-    });
+    for (const needId of ids) {
+      const row = rows.find((entry) => entry.id === needId);
+      if (!row) continue;
+      fixtureReopened.delete(needId);
+      fixtureClosed.set(needId, {
+        ...row,
+        needs_sai: false,
+        status: action === "done" ? "resolved" : action === "skip" ? "dismissed" : "open",
+      });
+    }
     return;
   }
 
@@ -100,26 +130,30 @@ export async function actOnNeed(id: string, action: NeedAction, answer: string):
   if (!key) throw new Error("SUPABASE_API_KEY not set");
   const patch =
     action === "answer" ? answerPatch(answer) : action === "done" ? donePatch() : skipPatch();
-  await supabasePatch(`/attention_items?id=eq.${encodeURIComponent(id)}`, key, patch);
+  for (const needId of ids) {
+    await supabasePatch(`/attention_items?id=eq.${encodeURIComponent(needId)}`, key, patch);
+  }
 
   if (action === "skip") {
-    const rows = await fetchAll<NeedRow>(
-      `/attention_items?select=id,job_fingerprints&id=eq.${encodeURIComponent(id)}`,
-      key,
-    );
-    const fingerprints = rows[0]?.job_fingerprints || [];
-    for (const fingerprint of fingerprints) {
-      const jobs = await fetchAll<NeedJob>(
-        `/jobs?select=${JOB_COLUMNS}&fingerprint=eq.${encodeURIComponent(fingerprint)}&status=eq.held`,
+    for (const needId of ids) {
+      const rows = await fetchAll<NeedRow>(
+        `/attention_items?select=id,job_fingerprints&id=eq.${encodeURIComponent(needId)}`,
         key,
       );
-      const job = jobs[0];
-      if (!job || (job.notes || "").toLowerCase().startsWith("backfill")) continue;
-      await supabasePatch(
-        `/jobs?fingerprint=eq.${encodeURIComponent(fingerprint)}&status=eq.held`,
-        key,
-        { status: "skipped" },
-      );
+      const fingerprints = rows[0]?.job_fingerprints || [];
+      for (const fingerprint of fingerprints) {
+        const jobs = await fetchAll<NeedJob>(
+          `/jobs?select=${JOB_COLUMNS}&fingerprint=eq.${encodeURIComponent(fingerprint)}&status=eq.held`,
+          key,
+        );
+        const job = jobs[0];
+        if (!job || (job.notes || "").toLowerCase().startsWith("backfill")) continue;
+        await supabasePatch(
+          `/jobs?fingerprint=eq.${encodeURIComponent(fingerprint)}&status=eq.held`,
+          key,
+          { status: "skipped" },
+        );
+      }
     }
   }
 }

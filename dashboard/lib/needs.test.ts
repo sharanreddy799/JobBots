@@ -39,7 +39,11 @@ describe("openNeeds", () => {
     ];
     const items = openNeeds(
       [
-        row({ id: "keep", job_fingerprints: ["fp-held"] }),
+        row({
+          id: "keep",
+          job_fingerprints: ["fp-held"],
+          summary: "Hold for Sai: form requires an Undergraduate Transcript upload and major GPA.",
+        }),
         row({ id: "sent", job_fingerprints: ["fp-sent"] }),
         row({ id: "closed", status: "resolved", needs_sai: false }),
         row({
@@ -54,6 +58,51 @@ describe("openNeeds", () => {
     );
     expect(items.map((item) => item.id)).toEqual(["keep"]);
     expect(items[0]?.note).toContain("transcript");
+    expect(items[0]?.ask).toBe("Upload your transcript and GPA");
+  });
+
+  it("hides test rows and collapses the same company, job, and ask", () => {
+    const jobs: NeedJob[] = [
+      {
+        fingerprint: "fp-zoom",
+        job_id: "8993058002",
+        company: "ZoomInfo Technologies",
+        title: "Senior Software Engineer",
+        status: "held",
+        notes: "held",
+        apply_url: "https://example.com/zoom",
+      },
+    ];
+    const items = openNeeds(
+      [
+        row({
+          id: "job-hold-zoom-a",
+          company: "ZoomInfo Technologies",
+          question: "Application held for ZoomInfo Technologies — Senior Software Engineer (8993058002). What should the bot answer or do?",
+          summary:
+            "HELD before resume/apply: form requires visa sponsorship for work authorization? (Yes/No). Sai to decide.",
+          job_fingerprints: ["fp-zoom"],
+          job_ids: ["8993058002"],
+        }),
+        row({
+          id: "job-hold-zoom-b",
+          company: "ZoomInfo Technologies",
+          question: "Application held for ZoomInfo Technologies — Senior Software Engineer (8993058002). What should the bot answer or do?",
+          summary:
+            "HELD before resume/apply: form requires visa sponsorship for work authorization? (Yes/No). Sai to decide.",
+          job_fingerprints: ["fp-zoom"],
+          job_ids: ["8993058002"],
+          updated_at: "2026-12-29T19:00:00.000Z",
+        }),
+        row({ id: "resumewaketest-1", company: "ZoomInfo Technologies" }),
+      ],
+      jobs,
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.ask).toBe("Do you need visa sponsorship? Yes / No / Skip");
+    expect(items[0]?.role).toBe("Senior Software Engineer");
+    expect(items[0]?.apply_url).toBe("https://example.com/zoom");
+    expect(items[0]?.ids).toEqual(["job-hold-zoom-a", "job-hold-zoom-b"]);
   });
 });
 

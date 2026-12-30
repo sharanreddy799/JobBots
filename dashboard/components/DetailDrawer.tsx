@@ -106,17 +106,43 @@ export function DetailDrawer({
           </dl>
         ) : (
           <dl>
+            {target.item.role ? (
+              <div>
+                <dt>Role</dt>
+                <dd>{target.item.role}</dd>
+              </div>
+            ) : null}
             <div>
-              <dt>Kind</dt>
-              <dd>{target.item.kind || "item"}</dd>
+              <dt>Needed</dt>
+              <dd>{target.item.summary || "—"}</dd>
             </div>
+            {target.item.due ? (
+              <div>
+                <dt>Due</dt>
+                <dd className="tabular">{target.item.due}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Updated</dt>
               <dd className="tabular">{target.item.created_pt || "—"}</dd>
             </div>
+            {target.item.url ? (
+              <div>
+                <dt>Posting</dt>
+                <dd>
+                  <a href={target.item.url} target="_blank" rel="noreferrer" style={{ color: "var(--primary-hover)" }}>
+                    Open job
+                  </a>
+                </dd>
+              </div>
+            ) : null}
             <div>
-              <dt>Summary</dt>
-              <dd>{target.item.summary || "—"}</dd>
+              <dt>Answer</dt>
+              <dd>
+                <a href={`/needs?id=${encodeURIComponent(target.item.id)}`} style={{ color: "var(--primary-hover)" }}>
+                  Open needs
+                </a>
+              </dd>
             </div>
           </dl>
         )}

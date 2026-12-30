@@ -32,7 +32,9 @@ async function present(items) {
   for (let i = 0; i < items.length; i++) {
     const item = items[i] || {};
     const row = new UITableRow();
-    row.addText(item.title || "Need", item.summary || "");
+    const ask = item.summary || "";
+    const due = item.due ? (ask ? ask + " · " + item.due : item.due) : ask;
+    row.addText(item.title || "Need", due);
     row.onSelect = function () {
       const id = encodeURIComponent(item.id || "");
       Safari.open(DASHBOARD_URL + "/needs?id=" + id);

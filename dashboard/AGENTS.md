@@ -46,7 +46,9 @@ Attention queries:
 
 Selected columns:
 
-`id, kind, company, summary, question, status, needs_sai, source, resume_state, updated_at`
+`id, kind, company, summary, question, status, needs_sai, source, resume_state, updated_at, plain_ask, job_ids, job_fingerprints`
+
+Open attention cards show company + role, one plain-English ask, and a short due date. Raw `summary` stays behind Details on the dashboard and is omitted from widgets. Duplicate company+job+ask rows collapse to one card. Hide `needs_sai=false`, parked Amazon identity holds, and ids starting with `resumewaketest-`.
 
 Rules:
 

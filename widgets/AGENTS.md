@@ -15,7 +15,7 @@ Successful dashboard responses already send `Cache-Control` / `CDN-Cache-Control
 ## Files
 
 - [`ios/jobbots-widget.js`](ios/jobbots-widget.js) — single self-contained Scriptable script. Families: `small`, `medium`, `large`, `accessoryRectangular`, `accessoryInline`. When `open_attention_count` is above zero, the widget URL is `/needs`.
-- [`ios/jobbots-needs.js`](ios/jobbots-needs.js) — Scriptable list of public `attention_items`. Tapping a row opens `/needs?id=`. No secrets.
+- [`ios/jobbots-needs.js`](ios/jobbots-needs.js) — Scriptable list of public `attention_items`. Each row shows company + role, one plain-English ask, and a due date when present. Raw bot summaries stay off this list. Tapping a row opens `/needs?id=`. No secrets.
 - [`ios/smoke-test.mjs`](ios/smoke-test.mjs) — Node mock of Scriptable globals; covers all five families plus offline cache fallback.
 - [`macos/jobbots.5m.sh`](macos/jobbots.5m.sh) — optional SwiftBar/xbar plugin. Filename `.5m` means refresh every 5 minutes. Uses `curl` + `python3` only (`jq` is not required).
 - [`README.md`](README.md) — human install guide.

@@ -1,3 +1,4 @@
+import { dedupeNeeds, isHiddenNeed, needTitle, plainAsk, plainDue, roleFromQuestion } from "./plain-ask";
 import type {
   AttentionItem,
   AttentionRow,
@@ -23,18 +24,6 @@ export const RANGE_DAYS: Record<Exclude<MetricsRange, "all">, number> = {
   "14d": 14,
   "30d": 30,
   "90d": 90,
-};
-
-const KIND_LABELS: Record<string, string> = {
-  tsenta_message: "Tsenta message",
-  recruiter_email: "Recruiter email",
-  interview_reminder: "Interview reminder",
-  interview: "Interview",
-  phone_screen: "Phone screen",
-  assessment: "Assessment",
-  offer: "Offer",
-  required_essay: "Required essay",
-  salary_answer: "Salary answer",
 };
 
 export const TRACTION_KINDS = [
@@ -145,7 +134,7 @@ export function isParkedAmazonAttention(item: AttentionRow): boolean {
 }
 
 export function isExcludedAttention(item: AttentionRow): boolean {
-  return item.source === "backfill_parked" || isParkedAmazonAttention(item);
+  return item.source === "backfill_parked" || isParkedAmazonAttention(item) || isHiddenNeed(item);
 }
 
 export function isOpenAttention(item: AttentionRow): boolean {
@@ -350,10 +339,15 @@ function weeklyBuckets(days: DailyBucket[]): DailyBucket[] {
   return out;
 }
 
-function kindLabel(kind: string | null): string {
-  if (kind && KIND_LABELS[kind]) return KIND_LABELS[kind];
-  const text = (kind || "").replace(/_/g, " ").trim();
-  return text ? text[0]!.toUpperCase() + text.slice(1) : "Item";
+function linkedAttentionJob(item: AttentionRow, jobs: JobRow[]): JobRow | undefined {
+  const fingerprints = new Set(item.job_fingerprints || []);
+  const ids = new Set(item.job_ids || []);
+  return jobs.find(
+    (job) =>
+      fingerprints.has(job.fingerprint) ||
+      ids.has(job.fingerprint) ||
+      (job.job_id ? ids.has(job.job_id) : false),
+  );
 }
 
 export function parseRange(value: string | null | undefined): MetricsRange {
@@ -717,19 +711,38 @@ export function buildMetricsSnapshot(
   const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
   const recentJobs = filteredJobs.slice((page - 1) * pageSize, page * pageSize);
 
-  const attentionItems: AttentionItem[] = attentionRows.filter(isOpenAttention).map((item) => {
-    const company = (item.company || "").trim();
-    const kind = kindLabel(item.kind);
-    const title = company ? `${company}: ${kind}` : kind;
-    const summary = item.question || item.summary || "";
-    return {
-      id: item.id || "",
-      kind: item.kind || "",
-      title: clean(title, 90),
-      summary: clean(summary, 320),
-      created_pt: fmtPt(parseTs(item.updated_at)),
-    };
-  });
+  const attentionItems: AttentionItem[] = dedupeNeeds(
+    attentionRows.filter(isOpenAttention).map((item) => {
+      const job = linkedAttentionJob(item, jobs);
+      const company = (item.company || job?.company || "").trim();
+      const role = (job?.title || roleFromQuestion(item.question, company) || "").trim();
+      const ask = plainAsk(item);
+      return {
+        id: item.id || "",
+        kind: item.kind || "",
+        title: clean(needTitle(company, role), 90),
+        summary: clean(ask, 140),
+        created_pt: fmtPt(parseTs(item.updated_at)),
+        company: clean(company, 60),
+        role: clean(role, 90),
+        due: plainDue(item),
+        url: job?.apply_url || "",
+        jobKey: (item.job_fingerprints || [])[0] || (item.job_ids || [])[0] || item.id || "",
+        ask,
+        updated_at: item.updated_at || "",
+      };
+    }),
+  ).map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    title: item.title,
+    summary: item.summary,
+    created_pt: item.created_pt,
+    company: item.company,
+    role: item.role,
+    due: item.due,
+    url: item.url,
+  }));
 
   return {
     updated_at_pt: fmtPt(now, true),
