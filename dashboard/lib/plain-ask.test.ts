@@ -96,6 +96,31 @@ describe("plainAsk", () => {
     ).toBe("Share a start date");
   });
 
+  it("asks Lyft to sign the certification and confirm employer contact", () => {
+    const item = {
+      kind: "job_hold",
+      company: "Lyft",
+      question: "Application held for Lyft — Software Engineer (9003104002). What should the bot answer or do?",
+      summary:
+        "HELD for Sai before resume/apply (no Tsenta app created). The live Greenhouse form has 2 required items our safe answers do not cover: 1. Required signed attestation text field: 'I certify that the facts set forth in this Application for Employment are true and complete to the best of my knowledge.' Suggested: type 'Sai Sharan Karam, December 29, 2026'. 2. Required 'May we contact your current employer?' (Yes/No). Suggested: Yes. Work Authorization sponsorship No per Sai's locked 2026-12-29 4:43 PM PT rule.",
+    };
+    expect(plainAsk(item)).toBe(
+      "Sign the application certification and confirm Lyft can contact your current employer",
+    );
+    expect(plainDue(item)).toBe("");
+  });
+
+  it("does not invent a due date from a hold note or a signature date", () => {
+    expect(
+      plainDue({
+        kind: "job_hold",
+        company: "Lyft",
+        question: "Application held for Lyft — Software Engineer (9003104002). What should the bot answer or do?",
+        summary: "HELD for Sai before resume/apply. Suggested: type 'Sai Sharan Karam, December 29, 2026'. locked 2026-12-29.",
+      }),
+    ).toBe("");
+  });
+
   it("falls back to a cleaned sentence without ids, timestamps, or resume logs", () => {
     const ask = plainAsk({
       kind: "job_hold",
@@ -106,6 +131,17 @@ describe("plainAsk", () => {
     });
     expect(ask).toBe("Submit the take-home link");
     expect(ask).not.toMatch(/attention_items|2026-12-29|resume released|tsenta/i);
+  });
+
+  it("does not fall back to a stripped hold fragment", () => {
+    expect(
+      plainAsk({
+        kind: "job_hold",
+        company: "Acme",
+        question: "Application held for Acme — Engineer (abc). What should the bot answer or do?",
+        summary: "HELD for Sai before resume/apply (no Tsenta app created).",
+      }),
+    ).toBe("Needs a decision from you");
   });
 });
 

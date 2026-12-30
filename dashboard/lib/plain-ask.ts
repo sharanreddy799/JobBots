@@ -98,7 +98,8 @@ export function stripNeedJargon(value: string): string {
   text = text.replace(/\b[a-f0-9]{16,}\b/gi, " ");
   text = text.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, " ");
   text = text.replace(/\b(?:resumed by|resume released|returned to held)\b[\s\S]*$/i, " ");
-  text = text.replace(/\b(?:PENDING_SUBMIT_REVIEW|HELD before resume\/apply|no Tsenta app created)\b/gi, " ");
+  text = text.replace(/\b(?:PENDING_SUBMIT_REVIEW|HELD(?: for Sai)? before resume\/apply|no Tsenta app created)\b/gi, " ");
+  text = text.replace(/\(\s*\)/g, " ");
   text = text.replace(/\(\s*\d+%\s+of\s+[^)]+\)/gi, " ");
   text = text.replace(/\b(?:tsenta|applyengine|jobops|tsentabot)\b/gi, " ");
   text = text.replace(/\bmsg\s+[a-f0-9]+\b/gi, " ");
@@ -155,6 +156,11 @@ function looksLikeSalary(item: PlainAskInput): boolean {
   return kind === "salary_answer" || /base salary|compensation question|expected salary/i.test(blobOf(item));
 }
 
+function looksLikeCertification(item: PlainAskInput): boolean {
+  const blob = blobOf(item);
+  return /attest|certif(?:y|ication)|true and complete/i.test(blob) && /contact your current employer/i.test(blob);
+}
+
 function looksLikeInterview(item: PlainAskInput): boolean {
   const kind = textOf(item.kind).toLowerCase();
   return (
@@ -165,25 +171,47 @@ function looksLikeInterview(item: PlainAskInput): boolean {
   );
 }
 
+function formatDue(monthName: string, day: string): string {
+  const month = MONTHS[monthName.toLowerCase()];
+  return month ? `Due ${month} ${Number(day)}` : "";
+}
+
 export function plainDue(item: PlainAskInput): string {
   const blob = blobOf(item);
   const named = blob.match(
-    /\b(?:before|expires|expiry|due|by|about)\s+(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:,\s*\d{4})?/i,
+    /\b(?:expires(?:\s+on)?|expiry|deadline|due(?:\s+on)?|before)\s+(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:,\s*\d{4})?/i,
   );
-  if (named?.[1] && named[2]) {
-    const month = MONTHS[named[1].toLowerCase()];
-    if (month) return `Due ${month} ${Number(named[2])}`;
-  }
-  const iso = blob.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
-  if (iso?.[2] && iso[3] && /due|expir|before|deadline/i.test(blob)) {
-    const month = MONTHS[
-      ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"][
-        Number(iso[2]) - 1
-      ] || ""
-    ];
-    if (month) return `Due ${month} ${Number(iso[3])}`;
+  if (named?.[1] && named[2]) return formatDue(named[1], named[2]);
+  const iso = blob.match(
+    /\b(?:expires(?:\s+on)?|expiry|deadline|due(?:\s+on)?|before)\s+(20\d{2})-(\d{2})-(\d{2})\b/i,
+  );
+  if (iso?.[2] && iso[3]) {
+    const month = [
+      "january",
+      "february",
+      "march",
+      "april",
+      "may",
+      "june",
+      "july",
+      "august",
+      "september",
+      "october",
+      "november",
+      "december",
+    ][Number(iso[2]) - 1];
+    if (month) return formatDue(month, iso[3]);
   }
   return "";
+}
+
+function usableAsk(value: string): boolean {
+  const text = textOf(value);
+  if (!text) return false;
+  if (/^held\b/i.test(text)) return false;
+  if (/\(\s*\)/.test(text)) return false;
+  if (/before resume\/apply|what should the bot answer/i.test(text)) return false;
+  return true;
 }
 
 export function plainAsk(item: PlainAskInput): string {
@@ -205,17 +233,24 @@ export function plainAsk(item: PlainAskInput): string {
   if (looksLikeTranscript(item)) return "Upload your transcript and GPA";
   if (looksLikeTakeHome(item)) return "Submit the take-home link";
   if (looksLikeAssessment(item)) return "Complete the coding assessment";
+  if (looksLikeCertification(item)) {
+    const company = textOf(item.company);
+    return company
+      ? `Sign the application certification and confirm ${company} can contact your current employer`
+      : "Sign the application certification and confirm they can contact your current employer";
+  }
   if (looksLikeSponsorship(item)) return "Do you need visa sponsorship? Yes / No / Skip";
   if (looksLikeSalary(item)) return "What salary should this application list?";
   if (looksLikeInterview(item)) return "Share interview times that work for you";
 
   const question = textOf(item.question);
   if (question && !GENERIC_HOLD_QUESTION.test(question)) {
-    return firstSentence(stripNeedJargon(question) || question);
+    const cleanedQuestion = firstSentence(stripNeedJargon(question) || question);
+    if (usableAsk(cleanedQuestion)) return cleanedQuestion;
   }
 
-  const cleaned = stripNeedJargon(textOf(item.summary) || question);
-  if (cleaned) return firstSentence(cleaned);
+  const cleaned = firstSentence(stripNeedJargon(textOf(item.summary) || question));
+  if (usableAsk(cleaned)) return cleaned;
   return "Needs a decision from you";
 }
 
