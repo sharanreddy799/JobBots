@@ -96,3 +96,9 @@ phone_calls:
     dry_run_flag: "--dry-run"
     destination_env: "USER_PHONE_NUMBER"
     notes: "Never hardcode, commit, or log the destination number. Live calls need Asterisk ARI, espeak-ng, and a SIP trunk or telephony provider account."
+
+# 2026-12-23 3:49 PM CT (Sai critical token discipline, whole system)
+token_discipline:
+  locked: true
+  since: "2026-12-23T15:49:00-06:00"
+  notes: "All bots work primarily from Supabase public.jobs and shared files. Eliminate inter-bot chat and verbose status messages. JobOps messages other bots only for an absolute operational necessity, 1-2 lines max, and prefers writing state to Supabase public.jobs, status.json, queues, and user_blockers.json. If other bots keep chatting, redirect them to files or Supabase."

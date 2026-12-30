@@ -107,3 +107,95 @@ rules_alignment:
   blacklist: "configurable in shared_config.yaml; Auger is personal to Sai"
   apply_lanes: "TsentaBot takes ATS types Tsenta supports; ApplyEngine is the fallback for unsupported ATS only"
   source_of_truth_until_live: "tracker.csv + queue/claims.jsonl"
+
+# 2026-12-23 4:21 PM CT (Sai chose): user-facing blockers live in attention_items.
+# user_blockers.json stays a mirror until SystemObserver reads this table.
+attention_items:
+  table: attention_items
+  source_of_truth_for: "user-facing blockers and attention items that SystemObserver surfaces to Sai"
+  mirror_file: "/workspace/h1b_system/user_blockers.json"
+  schema:
+    primary_key: id
+    columns:
+      id:         { type: text,        constraints: [primary_key], notes: "stable blocker id, e.g. amazon-identity-verification" }
+      kind:       { type: text,        constraints: [not_null], notes: "identity_verification, sponsorship_answer, required_essay, cover_letter, or similar" }
+      needs_sai:  { type: boolean,     constraints: [not_null], default: true }
+      company:    { type: text }
+      summary:    { type: text,        constraints: [not_null] }
+      question:   { type: text,        notes: "the open ask, null when there is no question" }
+      job_ids:    { type: "text[]",      constraints: [not_null], default: "{}", notes: "one blocker can cover several postings" }
+      status:     { type: text,        constraints: [not_null], default: open, enum: [open, resolved, dismissed] }
+      updated_at: { type: timestamptz, constraints: [not_null], default: now() }
+    indexes:
+      - { name: attention_items_open_needs_sai_idx, columns: [needs_sai, status, updated_at], purpose: "open items that need Sai, newest first" }
+      - { name: attention_items_company_idx,        columns: [company],                      purpose: "lookup by company" }
+  readers: [SystemObserver]
+  writers: [JobOps, TsentaBot, ApplyEngine]
+  query_patterns:
+    open_needs_sai: |
+      SELECT id, kind, company, summary, question, job_ids, updated_at
+      FROM attention_items
+      WHERE needs_sai = true AND status = 'open'
+      ORDER BY updated_at DESC;
+    upsert_item: |
+      INSERT INTO attention_items (id, kind, needs_sai, company, summary, question, job_ids, status, updated_at)
+      VALUES (%(id)s, %(kind)s, %(needs_sai)s, %(company)s, %(summary)s, %(question)s, %(job_ids)s, %(status)s, now())
+      ON CONFLICT (id) DO UPDATE SET
+        kind = EXCLUDED.kind,
+        needs_sai = EXCLUDED.needs_sai,
+        company = EXCLUDED.company,
+        summary = EXCLUDED.summary,
+        question = EXCLUDED.question,
+        job_ids = EXCLUDED.job_ids,
+        status = EXCLUDED.status,
+        updated_at = now();
+    resolve_item: |
+      UPDATE attention_items
+      SET status = 'resolved', updated_at = now()
+      WHERE id = %(id)s
+      RETURNING id, status;
+
+
+# 2026-12-23 9:15 PM CT: attention_items clear and sync contract.
+# Supersedes the 8:05 PM CT poller wording. Do not create poller routines.
+# Trigger guide: docs/TRIGGERS.md
+attention_clear_contract:
+  source_of_truth: "Supabase public.attention_items; user_blockers.json is an auto-generated mirror. Do not edit the mirror by hand."
+  trigger_guide: "docs/TRIGGERS.md"
+  no_pollers: "Do not create periodic poller routines, crons, or daemons. Sync is driven by Postgres triggers and the webhook routine Attention webhook resume."
+  structured_answer_fields:
+    - "answer_text: required non-empty answer before resume_state can become ready_to_resume"
+    - "answered_by: Sai, system, or config. Sai is required when requires_human_words is true"
+    - "answered_at: stamped when answer_text is set"
+    - "answer_source: sai_chat, shared_config, manual_sql, or policy"
+    - "requires_human_words: true for Braintrust and prompts that say DO NOT use AI or own words"
+    - "job_fingerprints: filled from public.jobs via job_ids"
+    - "resume_state: waiting_on_sai | ready_to_resume | blocked_no_answer | claimed | completed | parked | dismissed"
+  clear_by_system_observer: "UPDATE attention_items SET needs_sai=false, answer_text='<usable answer>', answered_by='Sai', answer_source='sai_chat' WHERE id='<id>'. The contract trigger computes resume_state."
+  auto_hold_capture: "jobs_10_sync_attention_on_hold creates or links an attention item when a non-backfill job enters held, and resolves the item when all linked jobs are submitted or skipped."
+  triggers:
+    - "attention_items_10_enforce_contract BEFORE INSERT OR UPDATE: computes resume_state"
+    - "attention_items_webhook AFTER INSERT OR UPDATE: attention_opened or attention_cleared"
+    - "jobs_10_sync_attention_on_hold AFTER INSERT OR UPDATE OF status: hold capture and auto-resolve"
+    - "jobs_20_status_webhook AFTER INSERT OR UPDATE OF status: job_held or job_left_hold only"
+  mirror_sync: "The webhook routine runs poll_attention_resolutions.py, which regenerates user_blockers.json and attention_resume_queue.json. That script is event-driven, not a scheduled poller."
+  downstream_lane_contract:
+    lanes: [tsenta, applyengine]
+    startup_check: "At the start of each own run, read v_attention_ready_to_resume or run h1b_db.py resume-ready."
+    atomic_claim: "claim_attention_resume or h1b_db.py claim-resume. Uses FOR UPDATE SKIP LOCKED."
+    adoption: "As of 2026-12-23 9:55 PM CT, TsentaBot and ApplyEngine have not been changed to call claim-resume."
+  excluded: "dismissed items; parked Amazon identity verification. Braintrust stays waiting until Sai writes answer_text in his own words with answered_by='Sai'."
+  known_gaps:
+    - "A hold written only to tracker.csv, without jobs.status held, does not fire the database trigger."
+    - "Held jobs whose notes start with backfill: were not backfilled into attention_items."
+  pagination: "PostgREST caps responses at 1000 rows; page or filter server-side."
+
+# 2026-12-24 JOB-76: queues + latency metrics (see docs/TRIGGERS.md)
+job76_queues_and_latency:
+  no_backfill_older_held_jobs: "Sai 2026-12-24 1:51 AM CT: leave the 280 source=backfill_parked attention items and their held jobs as is."
+  tables:
+    jobops_request_queue: "durable FIFO request queue for JobOps; RPCs enqueue_jobops_request, claim_jobops_requests, finish_jobops_request"
+    attention_resume_queue: "ordered ready_to_resume queue; trigger-maintained; claim_attention_resume claims in seq order"
+    job_latency_metrics: "go-live/posting -> submission latency per submitted job; trigger jobs_50_latency_metrics"
+  views: [v_attention_resume_queue, v_job_latency_overall, v_job_latency_summary]
+  jobs_new_column: "posted_at_precision (nullable)"

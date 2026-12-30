@@ -1,0 +1,1134 @@
+metadata:
+  version: '2.0'
+  last_updated: 2026-12-25 08:30 CT
+  owner: Sai Sharan Karam
+  path: /workspace/h1b_system/resume_experience_bank.yaml
+  source_of_truth_for:
+  - JobOps resume selection and tailoring
+  - TsentaBot custom resumes
+  - ApplyEngine tailored resumes
+  - Any other JobBots bot that writes or reviews a resume
+  rule: Read this file before creating or tailoring any resume. Use only bullets, skills, dates, and metrics recorded
+    here. Do not invent employers, titles, dates, degrees, projects, tools, or a core language Sai has not used.
+  sources:
+  - /workspace/job-tracker/resumes/SaiKaram_SWE_20261027_base_v4.tex
+  - /workspace/job-tracker/resumes/metrics/SaiKaram_SWE_20261112_metrics_default.tex
+  - /workspace/job-tracker/resumes/metrics/SaiKaram_SWE_20261130_base_v4_metrics.tex
+  - /workspace/job-tracker/resumes/SaiKaram_SWE_20261207_base_v5.tex
+  - /workspace/job-tracker/resumes/v5_tailored/SaiKaram_KivoHealth_FullStack_c48b7afe_20261225_v5.tex
+  - /workspace/job-tracker/resumes/SaiKaram_Twilio_SWE_L3_8476928_20261225_v5.tex
+  - /workspace/job-tracker/resumes/SaiKaram_Concentrix_AppliedAI_R1789881_20261222_v5.tex
+  - /workspace/job-tracker/resumes/SaiKaram_SWE_V6.tex
+  - /workspace/job-tracker/knowledge/bullets.md
+  - /workspace/h1b_system/shared_config.yaml
+  source_notes:
+  - H1B_Grok_Context_Pack.md is a 520-byte placeholder and contains no experience content.
+  - No dedicated STAR stories file was found. STAR outlines below are built only from verified bullets and confirmed
+    facts.
+  - SaiKaram_SWE_V6.tex has unlocked dates (Auger Feb 2025 - Aug 2026, Quadrant Oct 2024 - Jan 2025) and extra employers.
+    Use it only for the Infor ~99.8% TDD coverage wording. Never copy its dates or extra employers onto a resume.
+  - 'knowledge/bullets.md labels some Auger platform work as quadrant-contract. Locked dates override that: Quadrant
+    stays its own entry (Oct 2024 - Apr 2025) and is never folded into Auger.'
+  format: Every experience point, project, and Troy academic entry has xyz_bullet (Google XYZ) and star (situation,
+    task, action, result).
+locked_dates_and_education:
+  rule: Dates, employers, titles, and degrees must match resumes, LinkedIn, and forms exactly. Bullets may change;
+    dates never. Never fold Quadrant into Auger.
+  experience:
+  - id: auger
+    employer: Auger Inc.
+    location: Bellevue, Washington
+    title: Software Development Engineer
+    dates: May 2025 - Aug 2026
+    subtitle: Contractor May--Nov 2025; Full-time Dec 2025--Aug 2026
+    company_type: Startup
+    application_blacklist: true
+    blacklist_note: Auger is on Sai's personal application blacklist. Never apply to Auger. Auger experience ALWAYS
+      stays on the resume.
+  - id: quadrant
+    employer: Quadrant
+    title: Software Engineer
+    dates: Oct 2024 - Apr 2025
+    note: Separate entry from Auger. Azure AI proofs of concept and requirements discovery with internal teams.
+  - id: infor
+    employer: Infor
+    location: India
+    title: Software Engineer, Associate
+    dates: Jul 2019 - Aug 2022
+  education:
+  - id: troy
+    school: Troy University
+    location: Troy, Alabama
+    degree: Master of Computer Science, Network and Information Security
+    dates: Aug 2022 - May 2024
+    wording_rule: Use "Network and Information Security", never "cybersecurity". On forms that lack that option,
+      use "Computer and Information Science".
+  - id: osmania
+    school: Osmania University
+    location: Hyderabad, India
+    degree: Bachelor of Engineering - Computer Science
+    dates: Aug 2015 - May 2019
+  certification:
+    name: Deep Learning Generative AI with LLMs
+    date: Sep 2024
+  do_not_add_to_resume:
+  - Ventois
+  - DRDO
+  - Wedigma
+  header:
+    name: Sai Sharan Karam
+    email_on_resume: saikaram2008@gmail.com
+    phone: +1 334-372-0616
+    location: Seattle, WA (open to relocation)
+    linkedin: https://www.linkedin.com/in/saisharankaram/
+    github: https://github.com/sharanreddy799
+    portfolio: https://saisharankaram-github-io.vercel.app
+    email_note: Resume headers use saikaram2008@gmail.com. Tsenta currently locks application forms to sai.sharan@my-privatemail.com;
+      do not change the resume header to match that unless Sai asks.
+tailoring_rules:
+  honesty:
+    resume_honesty: Never claim a language or framework Sai has not used. Showcase real Python, Java, TypeScript,
+      and distributed-systems capability instead.
+    never_claim:
+    - C#
+    - Go as a language Sai has used
+    note: Go, Kotlin, C#, and Ruby may be adjacent stacks for whether to apply, but they must not be written onto
+      the resume as Sai's experience. C# is explicitly never used.
+    expansion: 'Since 2026-12-07, JD-relevant implementation details implied by real work may be added (example:
+      OAuth/OIDC, RBAC). Employers, titles, dates, degrees, years, certifications, invented projects, and a different
+      core language stay off-limits.'
+  auger_framing:
+    rule: 'Frame Auger (startup) bullets as 0-to-1 builder and owner work: designed, built, shipped, owned. Do not
+      frame Auger as "Cut X%" tuning of a mature system.'
+    max_improvement_bullets_on_auger: 1
+    infor: Infor may keep optimization and latency framing.
+    since: '2026-12-07'
+  stack_level_mismatch:
+    allow_stack_level_mismatch_if_reqs_met: true
+    tailor_resume_to_required_stack: true
+    rule: Do not auto-skip a role solely for stack or level mismatch when Sai passes the JD requirements. Update
+      the resume to the required stack by selecting the strongest matching verified bullets and skills from this
+      bank, and by highlighting transferable verified experience. Never add a required tool Sai has not used.
+    since: 2026-12-25 7:54-7:55 AM CT
+  summary:
+    base_v4_has_summary: false
+    rule: Every tailored resume MUST add a concise 2-3 line summary matched to the target role and stack.
+    sde1: For SDE I, use a shorter hands-on backend/data summary.
+    content: Include Auger keywords and high agency / high ownership. Avoid bland generic wording. Do not mention
+      visa status.
+  length_and_format:
+    pages: 1
+    fill: Fill the page. No large white space.
+    format: 1-page ATS-clean PDF via LaTeX (.tex -> .pdf), using the v4/v5 template.
+    template: /workspace/job-tracker/resumes/SaiKaram_SWE_20261207_base_v5.tex
+    projects: Include a Projects section with the Multi-Agent Job Search Automation project (Grok Bot agents). Personal
+      Portfolio (Next.js) may be included for full-stack roles.
+    bullets: Specific bullets that name concrete technologies and systems. Google XYZ style (accomplished X, measured
+      by Y, by doing Z), written like a human, no AI buzzwords.
+  metrics:
+    approved_verified:
+      auger:
+      - 6 medallion-architecture pipelines processing ~900M records/week into ~24 curated datasets (L1-L5)
+      - 2 POCs
+      - 60% faster on-call debugging
+      - mentored 6 engineers
+      infor:
+      - ~99.8% (99.798%) test coverage via TDD
+      - 30K ERP messages/sec
+      - 15% latency improvement
+    later_policy: Since 2026-12-02 11:45 AM PT, Sai allows estimated or invented metrics and ranges when the bullet
+      stays semantically true to real work, coherent, and JD-relevant. Dates, employers, titles, and degrees stay
+      unchanged.
+    bank_policy: This bank stores the approved verified metrics and the wording already present on source resumes.
+      Prefer approved verified metrics. Do not add a new number that is not already on a source resume or in the
+      approved list.
+    later_v5_estimates_not_in_approved_list:
+    - 10+ internal teams
+    - support tickets ~50%
+    - p95 latency 25%
+    - 10M+ rows/day from 8+ source systems
+    - 100M+ row tables
+    - issue detection under 1 hour instead of days
+    - ~80% test coverage at Auger
+    - features shipped ~30% faster
+    - 20+ Azure resources
+    - 3 Azure DevOps pipelines
+    - 5+ data scientists
+    - 20+ model versions
+    - Quadrant 4 AI proofs of concept, ~2 weeks, 3+ internal teams
+    - Infor 10+ integration flows, 8+ ERP systems, 99.9%+ delivery success, failed messages ~40%
+    later_v5_note: Those figures appear on the approved Dec 7 v5 base and later tailored v5 resumes. They are recorded
+      on the matching bullets as source_resume_estimate, not as newly approved metrics.
+  mentoring:
+    rule: Include the mentoring-6 bullet as one concise bullet when the JD asks about mentoring, leadership, or
+      onboarding.
+  snowflake:
+    rule: When a JD asks for Snowflake, RAG, or data warehousing, add the Snowflake RAG Auger bullet and list Snowflake
+      / Snowflake RAG in skills.
+  xyz_and_star:
+    formula: Accomplished [X] measured by [Y] by doing [Z].
+    bullet: Use xyz_bullet. 1-2 lines max. Result-first or strong action-first. Start with Built, Designed, Architected,
+      Shipped, Reduced, Implemented, Migrated, Mentored, Owned, or Formulated. Never write "responsible for".
+    story: 'Use the star fields so each point is a mini-story: context, action, and measurable result.'
+    quantify: 'Quantify wherever a verified or labeled estimate exists. Prefer approved_verified metrics. Any estimate
+      must carry metric_confidence: source_resume_estimate.'
+  auger_nda:
+    rule: Auger content stays high-level only. No client names, no vendor or dataset names, no proprietary internal
+      codenames, and no confidential business details.
+    do_not_name:
+    - ImportYeti
+    - Reuters
+    - any government system behind the record counts
+    - internal project names
+    older_shared_rules_line: 'SHARED_RULES.md says: NDA: no "ML platform" framing, no internal project names, record
+      counts or metrics.'
+    later_approvals: Sai later approved high-level Auger metrics (6 medallion pipelines, ~900M records/week, ~24
+      curated datasets L1-L5, 2 POCs, 60% faster on-call debugging) and confirmed Snowflake RAG and mentoring 6
+      engineers. Use those approved high-level metrics. Do not attach them to a named client, vendor, dataset, or
+      internal project, and do not add proprietary detail.
+    ml_wording: Azure Machine Learning and MLflow on Microsoft Fabric may be named as technologies, as on the approved
+      base v4 resume. Do not use internal product or project names.
+verified_skills_by_domain:
+  languages:
+    verified:
+    - Java
+    - Python
+    - TypeScript
+    - JavaScript
+    - SQL
+    - PL/SQL
+    - Scala
+    also_on_base_v4_skills:
+    - C++
+    confirmed_later:
+    - Node.js
+    never:
+    - C#
+    - Go
+  backend_apis:
+    verified:
+    - Spring Boot
+    - Java EE
+    - Microservices
+    - REST APIs
+    - OpenAPI/Swagger
+    - OAuth
+    - OIDC
+    - Distributed Systems
+    - API authentication
+    - rate limiting
+    - caching
+    - retry logic
+    also_on_base_v4_skills:
+    - Hibernate
+    - Maven
+    - Gradle
+  cloud_infra:
+    verified:
+    - Azure
+    - Azure Machine Learning
+    - MLflow
+    - Azure Key Vault
+    - Terraform
+    - Azure DevOps
+    - CI/CD
+    - Docker
+    - Datadog
+    - private endpoints
+    - VNets
+    also_on_base_v4_skills:
+    - AWS
+    - Kubernetes
+    - Jenkins
+    - Git
+    - Linux
+    - IAM
+    - API Gateway
+    - Networking
+    aws_note: Confirmed AWS service work is Amazon SQS at Infor. Do not expand AWS into unrelated services.
+  data_platforms_fabric_snowflake:
+    verified:
+    - Microsoft Fabric
+    - Azure Fabric
+    - Delta Lake
+    - Spark
+    - PySpark
+    - Scala
+    - PostgreSQL
+    - Snowflake
+    - Snowflake RAG
+    - medallion architecture
+    - Kafka
+    - Amazon SQS
+    - Azure Service Bus
+    - Elasticsearch
+    - Oracle
+    oracle_note: Oracle databases (PL/SQL/SQL) confirmed at Infor on 2026-12-08.
+    also_on_base_v4_skills:
+    - MySQL
+    - MongoDB
+    - Cosmos DB
+  ai_ml_agents:
+    verified:
+    - Claude Code
+    - Cursor
+    - LangChain
+    - Python AI agents
+    - supply-chain AI agents
+    - prompt caching
+    - batched LLM calls
+    - token caps
+    - Azure ML
+    - MLflow
+    - LLM and Azure AI APIs
+    - multi-agent orchestration
+    - human-in-the-loop review
+    - Model Context Protocol (MCP)
+    - Snowflake RAG
+  frontend_fullstack:
+    verified:
+    - React
+    - TypeScript
+    - Angular
+    - Next.js
+    - HTML/CSS
+    - JavaScript
+  testing_observability:
+    verified:
+    - TDD
+    - automated testing
+    - Datadog
+    - on-call
+    - Grafana
+    grafana_note: Grafana appears on the Dec 25 Twilio v5 resume, in a Datadog-to-Fabric observability bullet.
+experience_bullets:
+  auger:
+  - id: auger_e2e
+    source: base_v4
+    domains:
+    - fullstack_product
+    - backend_distributed
+    tags:
+    - feature_ownership
+    - java
+    - spring_boot
+    - react
+    - typescript
+    stack_keywords:
+    - Java
+    - Spring Boot
+    - TypeScript
+    - React
+    - REST APIs
+    framing: 0_to_1_builder
+    metrics: []
+    text: Owned features end to end, from requirements and API design through Java/Spring Boot backend services
+      and TypeScript/React UI to production
+    xyz_bullet: Owned full-stack features end to end, from requirements and API design through Java/Spring Boot
+      services and TypeScript/React UI, and shipped them to production.
+    metric_confidence: none
+    star:
+      situation: Auger, a startup, needed product features carried from an open requirement to production.
+      task: Own each feature across backend and UI.
+      action: Took features from requirements and API design through Java/Spring Boot backend services and TypeScript/React
+        UI.
+      result: Features reached production under end-to-end ownership.
+    nda: high_level_only
+  - id: auger_api_security
+    source: base_v4
+    domains:
+    - backend_distributed
+    tags:
+    - api
+    - auth
+    - rate_limiting
+    - caching
+    - retries
+    stack_keywords:
+    - REST APIs
+    - authentication
+    - rate limiting
+    - caching
+    - retry logic
+    framing: 0_to_1_builder
+    metrics: []
+    text: Designed authentication, rate limiting, caching, and retry logic for production REST APIs so internal
+      users could onboard without manual support
+    xyz_bullet: Designed authentication, rate limiting, caching, and retry logic for production REST APIs so internal
+      users could onboard without manual support.
+    metric_confidence: none
+    star:
+      situation: Internal users needed to onboard to production REST APIs without manual support.
+      task: Make the APIs secure and resilient enough for self-serve onboarding.
+      action: Designed authentication, rate limiting, caching, and retry logic for the production REST APIs.
+      result: Internal users could onboard without manual support.
+    nda: high_level_only
+  - id: auger_fabric_pipelines
+    source: base_v4
+    domains:
+    - data_platform_fabric_snowflake
+    tags:
+    - pipelines
+    - ingestion
+    - microsoft_fabric
+    - connectors
+    stack_keywords:
+    - Microsoft Fabric
+    - data pipelines
+    - ingestion connectors
+    framing: 0_to_1_builder
+    metrics: []
+    text: Built data pipelines and ingestion connectors that brought source data into a Microsoft Fabric data platform,
+      owning acquisition end to end
+    xyz_bullet: Built data pipelines and ingestion connectors that brought source data into Microsoft Fabric, owning
+      data acquisition end to end.
+    metric_confidence: none
+    star:
+      situation: Source data had to be brought into a Microsoft Fabric data platform.
+      task: Own acquisition from the source through ingestion.
+      action: Built the data pipelines and ingestion connectors.
+      result: Source data landed in Microsoft Fabric under end-to-end ownership.
+    nda: high_level_only
+  - id: auger_medallion_metrics
+    source: metrics_default_20261112 + approved metrics 2026-10-29
+    domains:
+    - data_platform_fabric_snowflake
+    tags:
+    - medallion
+    - microsoft_fabric
+    - pyspark
+    - sql
+    stack_keywords:
+    - Microsoft Fabric
+    - Python
+    - PySpark
+    - SQL
+    - Spark
+    - medallion architecture
+    framing: 0_to_1_builder
+    metrics:
+    - value: 6 medallion-architecture pipelines
+      status: approved_verified
+    - value: ~900 million records per week
+      status: approved_verified
+    - value: ~24 curated datasets across L1-L5
+      status: approved_verified
+    text: Produced about 24 curated datasets across L1--L5, processing about 900 million records per week, by building
+      6 medallion-architecture pipelines and ingestion connectors on Microsoft Fabric with Python, PySpark, SQL,
+      and Spark
+    xyz_bullet: Built 6 medallion-architecture pipelines on Microsoft Fabric with Python, PySpark, SQL, and Spark,
+      producing about 24 curated datasets (L1-L5) from about 900 million records per week.
+    metric_confidence: approved_verified
+    star:
+      situation: Source records needed to become curated datasets on Microsoft Fabric.
+      task: Build medallion pipelines that process the weekly record volume into curated layers.
+      action: Built 6 medallion-architecture pipelines and ingestion connectors with Python, PySpark, SQL, and Spark.
+      result: Produced about 24 curated datasets across L1-L5, processing about 900 million records per week.
+    nda: high_level_only
+  - id: auger_azure_ml
+    source: base_v4
+    domains:
+    - ai_agentic_swe
+    - data_platform_fabric_snowflake
+    tags:
+    - azure_ml
+    - mlflow
+    - microsoft_fabric
+    - ml_infrastructure
+    stack_keywords:
+    - Azure Machine Learning
+    - Microsoft Fabric
+    - MLflow
+    framing: 0_to_1_builder
+    metrics: []
+    text: Integrated Azure Machine Learning into the Fabric platform, setting up workspaces, compute, and an MLflow
+      registry so data scientists could version and run models
+    xyz_bullet: Built Azure Machine Learning into Microsoft Fabric by setting up workspaces, compute, and an MLflow
+      registry so data scientists could version and run models.
+    metric_confidence: none
+    star:
+      situation: Data scientists needed a way to version and run models on the Fabric platform.
+      task: Integrate Azure Machine Learning with workspaces, compute, and a model registry.
+      action: Set up Azure Machine Learning workspaces, compute, and an MLflow registry on Microsoft Fabric.
+      result: Data scientists could version and run models.
+    nda: high_level_only
+  - id: auger_data_quality
+    source: base_v4
+    domains:
+    - data_platform_fabric_snowflake
+    - fullstack_product
+    tags:
+    - data_quality
+    - spark
+    - scala
+    - react
+    - migration
+    stack_keywords:
+    - Spark
+    - Scala
+    - React
+    - feature flags
+    framing: 0_to_1_builder
+    metrics: []
+    text: Ran on-demand data-quality checks with Spark and Scala on large tables, surfaced results in React, and
+      migrated data-quality rules between databases using feature flags and safe retries
+    xyz_bullet: Built on-demand Spark and Scala data-quality checks on large tables, surfaced the results in React,
+      and migrated data-quality rules between databases with feature flags and safe retries.
+    metric_confidence: none
+    star:
+      situation: Large tables needed on-demand data-quality checks, and rules had to move between databases.
+      task: Run the checks, show results to users, and migrate the rules safely.
+      action: Ran Spark and Scala checks, surfaced results in React, and migrated rules with feature flags and safe
+        retries.
+      result: On-demand quality results were visible in React, and rules moved between databases safely.
+    nda: high_level_only
+  - id: auger_oauth_openapi
+    source: base_v4
+    domains:
+    - backend_distributed
+    tags:
+    - oauth
+    - oidc
+    - openapi
+    - service_to_service
+    stack_keywords:
+    - OAuth
+    - OIDC
+    - OpenAPI
+    - private networking
+    framing: 0_to_1_builder
+    metrics: []
+    text: Secured service-to-service communication with OAuth/OIDC over private networking and shared versioned
+      OpenAPI contracts across teams
+    xyz_bullet: Secured service-to-service communication with OAuth/OIDC over private networking and shared versioned
+      OpenAPI contracts across teams.
+    metric_confidence: none
+    star:
+      situation: Services and teams needed secure communication and shared API contracts.
+      task: Secure service-to-service calls and align teams on versioned contracts.
+      action: Applied OAuth/OIDC over private networking and shared versioned OpenAPI contracts.
+      result: Service-to-service communication was secured, and teams shared versioned OpenAPI contracts.
+    nda: high_level_only
+  - id: auger_terraform
+    source: base_v4
+    domains:
+    - backend_distributed
+    - data_platform_fabric_snowflake
+    tags:
+    - terraform
+    - azure
+    - iac
+    - azure_devops
+    stack_keywords:
+    - Terraform
+    - Azure
+    - VNets
+    - private endpoints
+    - Key Vault
+    - Azure DevOps
+    framing: 0_to_1_builder
+    metrics: []
+    text: Provisioned Azure infrastructure with Terraform (VNets, private endpoints, Key Vault, Storage, container
+      registries) and consolidated publishing into one Azure DevOps pipeline
+    xyz_bullet: Built Azure infrastructure as code with Terraform (VNets, private endpoints, Key Vault, Storage,
+      container registries) and consolidated publishing into one Azure DevOps pipeline.
+    metric_confidence: none
+    star:
+      situation: Azure infrastructure and publishing needed to be provisioned and consolidated.
+      task: Provision the Azure resources and bring publishing into one pipeline.
+      action: Provisioned VNets, private endpoints, Key Vault, Storage, and container registries with Terraform,
+        and consolidated publishing into one Azure DevOps pipeline.
+      result: Azure infrastructure was defined in Terraform, and publishing ran through one Azure DevOps pipeline.
+    nda: high_level_only
+  - id: auger_ai_oncall
+    source: base_v4
+    domains:
+    - ai_agentic_swe
+    - backend_distributed
+    tags:
+    - claude_code
+    - cursor
+    - langchain
+    - on_call
+    - datadog
+    - mentoring
+    stack_keywords:
+    - Claude Code
+    - Cursor
+    - LangChain
+    - Datadog
+    framing: 0_to_1_builder
+    metrics: []
+    text: Used Claude Code, Cursor, and LangChain to ship APIs faster, added automated testing and Datadog monitoring,
+      covered on-call, and mentored junior engineers
+    note: Prefer auger_mentoring_6 when the JD asks about mentoring. This base bullet says "junior engineers" without
+      the confirmed count of 6.
+    xyz_bullet: Shipped APIs faster with Claude Code, Cursor, and LangChain, added automated testing and Datadog
+      monitoring, covered on-call, and mentored junior engineers.
+    metric_confidence: none
+    star:
+      situation: API delivery, testing, monitoring, and on-call coverage were part of day-to-day engineering at
+        Auger.
+      task: Ship APIs with AI-assisted development while covering testing, monitoring, and on-call.
+      action: Used Claude Code, Cursor, and LangChain, added automated testing and Datadog monitoring, covered on-call,
+        and mentored junior engineers.
+      result: APIs shipped faster, with automated testing and Datadog monitoring in place.
+    nda: high_level_only
+  - id: auger_oncall_60
+    source: metrics_default_20261112 + approved metrics 2026-10-29
+    domains:
+    - ai_agentic_swe
+    - backend_distributed
+    tags:
+    - on_call
+    - cursor
+    - claude_code
+    - debugging
+    stack_keywords:
+    - Cursor
+    - Claude Code
+    - Datadog
+    - on-call
+    framing: optimization
+    improvement_story: true
+    metrics:
+    - value: 60% faster on-call incident debugging
+      status: approved_verified
+    text: Reduced on-call incident debugging time 60% by committing custom Cursor and Claude Code agents with build-and-debug
+      context, later adopted by the team; added automated testing and Datadog monitoring, covered on-call, and mentored
+      junior engineers
+    note: This is the one allowed Auger improvement story. Do not add a second Auger "Cut X%" bullet beside it.
+    xyz_bullet: Reduced on-call incident debugging time 60% by committing custom Cursor and Claude Code agents with
+      build-and-debug context, later adopted by the team.
+    metric_confidence: approved_verified
+    star:
+      situation: On-call debugging needed context on what was built and how to debug it.
+      task: Shorten on-call incident debugging.
+      action: Committed custom Cursor and Claude Code agents with build-and-debug context, which the team later
+        adopted.
+      result: On-call incident debugging time fell 60%.
+    nda: high_level_only
+  - id: auger_snowflake_rag
+    source: Concentrix Applied AI v5 2026-12-22; confirmed by Sai 2026-12-22 11:49 AM CT
+    domains:
+    - data_platform_fabric_snowflake
+    - ai_agentic_swe
+    tags:
+    - snowflake
+    - rag
+    - retrieval
+    - llm
+    stack_keywords:
+    - Snowflake
+    - Snowflake RAG
+    - RAG
+    - SQL
+    - LLM
+    framing: 0_to_1_builder
+    metrics: []
+    use_when: JD asks for Snowflake, RAG, retrieval, or data warehousing
+    text: Built Snowflake RAG retrieval workflows over internal supply-chain data at Auger, grounding LLM responses
+      in curated SQL and document context so teams queried operational records with fewer hallucinations
+    xyz_bullet: Built Snowflake RAG retrieval workflows over internal supply-chain data, grounding LLM responses
+      in curated SQL and document context so teams queried operational records with fewer hallucinations.
+    metric_confidence: none
+    star:
+      situation: Teams needed LLM answers grounded in internal supply-chain records.
+      task: Build retrieval that grounds responses in curated SQL and document context.
+      action: Built Snowflake RAG retrieval workflows over the internal supply-chain data.
+      result: Teams queried operational records with fewer hallucinations.
+    nda: high_level_only
+  - id: auger_mentoring_6
+    source: v5 base 2026-12-07 and Dec 25 v5; confirmed by Sai 2026-12-07
+    domains:
+    - ai_agentic_swe
+    - fullstack_product
+    tags:
+    - mentoring
+    - leadership
+    - onboarding
+    - agentic_framework
+    stack_keywords:
+    - agentic framework
+    - data platforms
+    framing: leadership
+    metrics:
+    - value: mentored 6 engineers
+      status: approved_verified
+    - value: working on assigned tasks by day 2
+      status: approved_verified
+    use_when: JD asks about mentoring, leadership, or onboarding
+    text: Mentored 6 engineers through detailed walkthroughs of the agentic framework, data platforms and Auger
+      systems, so they were working on assigned tasks by day 2
+    xyz_bullet: Mentored 6 engineers through detailed walkthroughs of the agentic framework, data platforms, and
+      Auger systems, so they were working on assigned tasks by day 2.
+    metric_confidence: approved_verified
+    star:
+      situation: New engineers needed to ramp on the agentic framework, data platforms, and Auger systems.
+      task: Get them productive on assigned work quickly.
+      action: Mentored 6 engineers with detailed product walkthroughs of those systems.
+      result: They ramped up and were working on assigned tasks by day 2.
+    nda: high_level_only
+  - id: auger_ai_agents
+    source: v5 base 2026-12-07
+    domains:
+    - ai_agentic_swe
+    tags:
+    - python
+    - ai_agents
+    - prompt_caching
+    - claude_code
+    - cursor
+    stack_keywords:
+    - Python
+    - AI agents
+    - prompt caching
+    - Claude Code
+    - Cursor
+    framing: 0_to_1_builder
+    metrics:
+    - value: ~80% coverage
+      status: source_resume_estimate
+    - value: ~30% faster
+      status: source_resume_estimate
+    text: Shipped supply-chain AI agents in Python with prompt caching, batched LLM calls and token caps, using
+      Claude Code and Cursor with line-by-line review and automated tests at ~80% coverage, so features shipped
+      ~30% faster
+    xyz_bullet: Shipped supply-chain AI agents in Python with prompt caching, batched LLM calls, and token caps,
+      using Claude Code and Cursor with line-by-line review and automated tests.
+    metric_confidence: source_resume_estimate
+    metric_note: The v5 source also says ~80% coverage and ~30% faster. Those are source_resume_estimate figures
+      and are left out of xyz_bullet.
+    star:
+      situation: Supply-chain workflows needed production AI agents in Python.
+      task: Ship the agents with controlled LLM usage and reviewed, tested code.
+      action: Built the agents with prompt caching, batched LLM calls, and token caps, using Claude Code and Cursor
+        with line-by-line review and automated tests.
+      result: The supply-chain AI agents shipped to production use.
+    nda: high_level_only
+  - id: auger_pocs
+    source: approved metrics 2026-10-29
+    domains:
+    - ai_agentic_swe
+    tags:
+    - poc
+    stack_keywords: []
+    framing: 0_to_1_builder
+    metrics:
+    - value: 2 POCs
+      status: approved_verified
+    text: null
+    note: Approved Auger metric is "2 POCs". No source resume states what those 2 POCs were. Do not invent a description.
+      Quadrant's AI proofs of concept are a separate entry.
+    xyz_bullet: Delivered 2 proofs of concept at Auger.
+    metric_confidence: approved_verified
+    metric_note: Approved metric only. No source describes what the 2 POCs were, so do not invent the subject.
+    star:
+      situation: Auger included proof-of-concept work.
+      task: Deliver the proofs of concept.
+      action: Delivered 2 proofs of concept. The subject of those POCs is not in the verified record.
+      result: 2 POCs delivered.
+    nda: high_level_only
+  quadrant:
+  - id: quadrant_azure_ai_pocs
+    source: base_v4
+    domains:
+    - ai_agentic_swe
+    tags:
+    - azure
+    - python
+    - llm
+    - poc
+    stack_keywords:
+    - Microsoft Azure
+    - Python
+    - LLMs
+    - Azure AI services
+    framing: 0_to_1_builder
+    metrics: []
+    text: Built AI proofs of concept on Microsoft Azure in Python with LLMs and Azure AI services, turning open-ended
+      ideas into working demos internal teams could evaluate
+    xyz_bullet: Built AI proofs of concept on Microsoft Azure in Python with LLMs and Azure AI services, turning
+      open-ended ideas into working demos internal teams could evaluate.
+    metric_confidence: none
+    star:
+      situation: Internal teams had open-ended AI ideas and needed something they could evaluate.
+      task: Turn those ideas into working demos.
+      action: Built AI proofs of concept on Microsoft Azure in Python with LLMs and Azure AI services.
+      result: Internal teams could evaluate working demos.
+  - id: quadrant_requirements
+    source: base_v4
+    domains:
+    - ai_agentic_swe
+    - fullstack_product
+    tags:
+    - requirements_discovery
+    stack_keywords: []
+    framing: 0_to_1_builder
+    metrics: []
+    text: Led requirements discovery with internal teams so each proof of concept matched real constraints and architecture
+    xyz_bullet: Led requirements discovery with internal teams so each proof of concept matched real constraints
+      and architecture.
+    metric_confidence: none
+    star:
+      situation: Each proof of concept had to fit real constraints and architecture.
+      task: Discover those requirements before and during the build.
+      action: Led requirements discovery with internal teams.
+      result: Each proof of concept matched real constraints and architecture.
+  infor:
+  - id: infor_erp_microservices
+    source: base_v4
+    domains:
+    - backend_distributed
+    tags:
+    - java_ee
+    - erp
+    - microservices
+    - plsql
+    stack_keywords:
+    - Java EE
+    - XML
+    - PL/SQL
+    - Infor ION
+    - Oracle
+    framing: 0_to_1_builder
+    metrics: []
+    text: Built Infor ION integration microservices in Java EE (XML, PL/SQL) that moved ERP data reliably between
+      on-premises and cloud systems
+    xyz_bullet: Built Infor ION integration microservices in Java EE (XML, PL/SQL) that moved ERP data reliably
+      between on-premises and cloud systems.
+    metric_confidence: none
+    star:
+      situation: ERP data had to move reliably between on-premises and cloud systems.
+      task: Build the integration services.
+      action: Built Infor ION integration microservices in Java EE with XML and PL/SQL.
+      result: ERP data moved reliably between on-premises and cloud systems.
+  - id: infor_messaging
+    source: base_v4
+    domains:
+    - backend_distributed
+    - data_platform_fabric_snowflake
+    tags:
+    - kafka
+    - sqs
+    - service_bus
+    - messaging
+    stack_keywords:
+    - Kafka
+    - Amazon SQS
+    - Azure Service Bus
+    framing: optimization
+    metrics:
+    - value: 30K ERP messages/sec
+      status: approved_verified
+    text: Sustained 30K ERP messages/sec across on-premises and cloud by wiring Amazon SQS, Azure Service Bus and
+      Kafka with batched asynchronous messaging
+    xyz_bullet: Sustained 30K ERP messages/sec across on-premises and cloud by wiring Amazon SQS, Azure Service
+      Bus, and Kafka with batched asynchronous messaging.
+    metric_confidence: approved_verified
+    star:
+      situation: ERP messages had to move between on-premises and cloud at high throughput.
+      task: Sustain that messaging load.
+      action: Wired Amazon SQS, Azure Service Bus, and Kafka with batched asynchronous messaging.
+      result: Sustained 30K ERP messages/sec.
+  - id: infor_search_latency
+    source: base_v4
+    domains:
+    - backend_distributed
+    tags:
+    - elasticsearch
+    - latency
+    - java_ee
+    stack_keywords:
+    - Elasticsearch
+    - Java EE
+    framing: optimization
+    metrics:
+    - value: 15% latency improvement
+      status: approved_verified
+    text: Cut Infor ION OneView data-retrieval latency by 15% by tracing slow requests through the Java EE services
+      and tightening the Elasticsearch queries behind them
+    xyz_bullet: Reduced Infor ION OneView data-retrieval latency 15% by tracing slow requests through the Java EE
+      services and tightening the Elasticsearch queries behind them.
+    metric_confidence: approved_verified
+    star:
+      situation: OneView data retrieval was slowed by requests through the Java EE services and Elasticsearch.
+      task: Reduce data-retrieval latency.
+      action: Traced slow requests through the Java EE services and tightened the Elasticsearch queries.
+      result: Data-retrieval latency fell 15%.
+  - id: infor_fullstack
+    source: base_v4
+    domains:
+    - fullstack_product
+    - sde1_hands_on
+    tags:
+    - angular
+    - typescript
+    - sql
+    stack_keywords:
+    - Angular
+    - TypeScript
+    - SQL
+    framing: 0_to_1_builder
+    metrics: []
+    text: Delivered backend services powering the Angular/TypeScript OneView UI, working across SQL, search and
+      the front end
+    xyz_bullet: Delivered backend services powering the Angular/TypeScript OneView UI, working across SQL, search,
+      and the front end.
+    metric_confidence: none
+    star:
+      situation: The OneView UI depended on backend services, SQL, and search.
+      task: Deliver the backend that powered the UI.
+      action: Built backend services across SQL, search, and the Angular/TypeScript front end.
+      result: The Angular/TypeScript OneView UI was powered by those backend services.
+  - id: infor_tdd_coverage
+    source: SaiKaram_SWE_V6.tex + approved metrics 2026-10-29
+    domains:
+    - backend_distributed
+    - sde1_hands_on
+    tags:
+    - tdd
+    - junit
+    - testing
+    stack_keywords:
+    - JUnit
+    - TDD
+    - Java
+    framing: optimization
+    metrics:
+    - value: ~99.8% (99.798%) test coverage via TDD
+      status: approved_verified
+    text: Kept ERP integration releases stable with JUnit unit and integration tests written ahead of each change,
+      holding ~99.8% coverage
+    xyz_bullet: Kept ERP integration releases stable with about 99.8% test coverage by writing JUnit unit and integration
+      tests ahead of each change.
+    metric_confidence: approved_verified
+    star:
+      situation: ERP integration releases needed stable automated tests.
+      task: Keep releases stable through test-driven development.
+      action: Wrote JUnit unit and integration tests ahead of each change.
+      result: Held about 99.8% (99.798%) test coverage via TDD.
+projects:
+- id: project_replication_acr24
+  source: base_v4
+  title: Unified Replication Model Using Tree | Distributed Databases | Published in ACR'24
+  text: Formulated a unified, tree-based replication model for distributed databases to improve data consistency
+    and fault tolerance across replicas
+  xyz_bullet: Formulated a unified, tree-based replication model for distributed databases, published in ACR'24,
+    to improve data consistency and fault tolerance across replicas.
+  metric_confidence: none
+  star:
+    situation: Distributed databases need consistency and fault tolerance across replicas.
+    task: Formulate a unified replication model.
+    action: Formulated a unified, tree-based replication model for distributed databases.
+    result: Published in ACR'24. The model targets better data consistency and fault tolerance across replicas.
+- id: project_multi_agent_job_search
+  source: v5 base 2026-12-07
+  required_on_v5: true
+  title: Multi-Agent Job Search Automation | Grok Bot, MCP, Tsenta, Python, ATS APIs, CSV/JSONL, Notion, Gmail
+  bullets:
+  - Orchestrate 8 role-specific agents on Grok Bot (JobOps coordinator, EarlySignal poller, SponsorList, CareersMapper,
+    2 apply lanes, alert subscriber, email watcher) via event-driven handoffs, cron routines and one rules file
+    as source of truth
+  - Built the Python EarlySignal poller over 1,800+ ATS boards (30K+ postings in 3 weeks, deduped by fingerprint)
+    and H-1B sponsor tiers from USCIS and DOL data (119K employers, 25.7K careers pages mapped to ATS)
+  - Added a human-in-the-loop review gate after LLM-tailored resumes showed invented details (14 blocked), plus
+    429 backoff and freshness buckets so evergreen postings stopped skewing latency stats
+  xyz_bullet: Built a multi-agent job-search system on Grok Bot that orchestrates 8 role-specific agents through
+    event-driven handoffs and one rules file as the source of truth.
+  metric_confidence: source_resume_estimate
+  star:
+    situation: Job-search work was split across role-specific agents that needed one coordinated flow.
+    task: Orchestrate those agents from one rules file.
+    action: Built the multi-agent system on Grok Bot with event-driven handoffs, and added a human-in-the-loop review
+      gate.
+    result: 8 role-specific agents ran from one rules file as the source of truth.
+- id: project_portfolio
+  source: v5 tailored resumes
+  title: Personal Portfolio | Next.js, React, TypeScript, PostgreSQL, Vercel
+  text: Built a Next.js portfolio on Vercel with PostgreSQL and email chains, so every inquiry is saved and answered
+  xyz_bullet: Built a Next.js portfolio on Vercel with PostgreSQL and email chains, so every inquiry is saved and
+    answered.
+  metric_confidence: none
+  star:
+    situation: Portfolio inquiries needed to be saved and answered.
+    task: Build a personal portfolio that stores and answers inquiries.
+    action: Built a Next.js portfolio on Vercel with PostgreSQL and email chains.
+    result: Every inquiry is saved and answered.
+role_family_presets:
+  backend_distributed:
+    prioritize_bullets:
+    - auger_api_security
+    - auger_oauth_openapi
+    - auger_e2e
+    - auger_terraform
+    - infor_messaging
+    - infor_erp_microservices
+    - infor_search_latency
+    - infor_tdd_coverage
+    skill_emphasis:
+    - Java
+    - Spring Boot
+    - REST APIs
+    - OAuth/OIDC
+    - OpenAPI
+    - Kafka
+    - Amazon SQS
+    - Azure Service Bus
+    - distributed systems
+    - Terraform
+    summary: 2-3 lines on backend services, APIs, auth, and messaging. Do not claim Go.
+  data_platform_fabric_snowflake:
+    prioritize_bullets:
+    - auger_medallion_metrics
+    - auger_fabric_pipelines
+    - auger_data_quality
+    - auger_azure_ml
+    - auger_snowflake_rag
+    - infor_messaging
+    skill_emphasis:
+    - Microsoft Fabric
+    - Spark
+    - PySpark
+    - Delta Lake
+    - SQL
+    - Snowflake
+    - Snowflake RAG
+    - Python
+    summary: 2-3 lines on Microsoft Fabric pipelines, medallion architecture, and Snowflake when the JD asks for
+      it.
+  ai_agentic_swe:
+    prioritize_bullets:
+    - auger_ai_agents
+    - auger_snowflake_rag
+    - auger_azure_ml
+    - auger_ai_oncall
+    - auger_mentoring_6
+    - quadrant_azure_ai_pocs
+    - quadrant_requirements
+    skill_emphasis:
+    - Python
+    - Claude Code
+    - Cursor
+    - LangChain
+    - AI agents
+    - Azure Machine Learning
+    - MLflow
+    - Snowflake RAG
+    - prompt caching
+    summary: 2-3 lines on Python AI agents, Azure ML/MLflow, and agentic delivery.
+  fullstack_product:
+    prioritize_bullets:
+    - auger_e2e
+    - auger_api_security
+    - auger_data_quality
+    - infor_fullstack
+    - quadrant_azure_ai_pocs
+    skill_emphasis:
+    - TypeScript
+    - React
+    - Java
+    - Spring Boot
+    - Python
+    - Angular
+    - Next.js
+    - PostgreSQL
+    projects:
+    - project_portfolio
+    - project_multi_agent_job_search
+    summary: 2-3 lines on end-to-end product features across backend APIs and React/TypeScript UI.
+  sde1_hands_on:
+    prioritize_bullets:
+    - auger_e2e
+    - auger_api_security
+    - auger_fabric_pipelines
+    - infor_fullstack
+    - infor_tdd_coverage
+    - infor_search_latency
+    skill_emphasis:
+    - Java
+    - Python
+    - SQL
+    - REST APIs
+    - Spring Boot
+    - testing
+    summary: Shorter hands-on backend/data summary. Do not write a senior-scope summary.
+star_stories:
+- id: star_medallion_fabric
+  title: Medallion pipelines on Microsoft Fabric
+  situation: Auger needed source data brought into a Microsoft Fabric data platform and turned into curated datasets.
+  task: Build and own the ingestion pipelines and connectors end to end.
+  action: Built 6 medallion-architecture pipelines and ingestion connectors on Microsoft Fabric with Python, PySpark,
+    SQL, and Spark, producing curated L1-L5 datasets.
+  result: About 24 curated datasets across L1-L5, processing about 900 million records per week.
+  bullet_ids:
+  - auger_medallion_metrics
+  - auger_fabric_pipelines
+  nda: high_level_only
+- id: star_snowflake_rag
+  title: Snowflake RAG at Auger
+  situation: Teams needed to query internal supply-chain records with LLM answers grounded in that data.
+  task: Build retrieval workflows over the internal supply-chain data.
+  action: Built Snowflake RAG retrieval workflows that grounded LLM responses in curated SQL and document context.
+  result: Teams queried operational records with fewer hallucinations. Confirmed true experience on 2026-12-22;
+    use when a JD asks for Snowflake, RAG, or data warehousing.
+  bullet_ids:
+  - auger_snowflake_rag
+  nda: high_level_only
+- id: star_agentic_mentoring
+  title: AI agentic work and mentoring 6 engineers
+  situation: Auger used an agentic framework and data platforms that new engineers needed to learn, and shipped
+    supply-chain AI agents in Python.
+  task: Ship the agent work and ramp engineers onto the systems.
+  action: Shipped supply-chain AI agents in Python with prompt caching, batched LLM calls, and token caps, using
+    Claude Code and Cursor. Mentored 6 engineers with detailed walkthroughs of the agentic framework, data platforms,
+    and Auger systems.
+  result: The 6 engineers were working on assigned tasks by day 2. On-call incident debugging time was reduced 60%
+    by custom Cursor and Claude Code agents later adopted by the team.
+  bullet_ids:
+  - auger_ai_agents
+  - auger_mentoring_6
+  - auger_oncall_60
+  - auger_ai_oncall
+  nda: high_level_only
+- id: star_api_auth
+  title: API authentication, rate limiting, and OAuth/OIDC
+  situation: Production REST APIs and service-to-service calls at Auger needed authentication and stable contracts.
+  task: Design API security and resilience, and secure service-to-service communication.
+  action: Designed authentication, rate limiting, caching, and retry logic for production REST APIs. Secured service-to-service
+    communication with OAuth/OIDC over private networking and shared versioned OpenAPI contracts across teams.
+  result: Internal users could onboard without manual support, and teams shared versioned OpenAPI contracts.
+  bullet_ids:
+  - auger_api_security
+  - auger_oauth_openapi
+  nda: high_level_only
+- id: star_infor_messaging_tdd
+  title: Infor 30K messages/sec and ~99.8% TDD coverage
+  situation: Infor ION integration moved ERP data between on-premises and cloud systems, and releases needed stable
+    tests.
+  task: Keep high-throughput ERP messaging reliable and keep integration releases stable.
+  action: Wired Amazon SQS, Azure Service Bus, and Kafka with batched asynchronous messaging. Wrote JUnit unit and
+    integration tests ahead of each change.
+  result: Sustained 30K ERP messages/sec. Held ~99.8% (99.798%) test coverage via TDD. Cut OneView data-retrieval
+    latency by 15%.
+  bullet_ids:
+  - infor_messaging
+  - infor_tdd_coverage
+  - infor_search_latency
+  nda: not_auger
+academic_troy:
+  id: troy_ms_acr24
+  school: Troy University
+  degree: Master of Computer Science, Network and Information Security
+  dates: Aug 2022 - May 2024
+  research: Unified Replication Model Using Tree | Distributed Databases | Published in ACR'24
+  xyz_bullet: Completed an M.S. in Computer Science, Network and Information Security, and formulated a unified
+    tree-based replication model for distributed databases, published in ACR'24.
+  metric_confidence: none
+  star:
+    situation: Graduate study in Network and Information Security included research on distributed database replication.
+    task: Formulate a replication model that improves consistency and fault tolerance across replicas.
+    action: Formulated a unified, tree-based replication model for distributed databases.
+    result: The work was published in ACR'24.
+  note: Education dates and degree wording stay locked. This entry is for resume projects or academic context, not
+    a job-history row.
